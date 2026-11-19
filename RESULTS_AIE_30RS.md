@@ -59,3 +59,28 @@ No. Cuando preguntaron por el saldo, el agente no llamó a ninguna tool porque e
 ### Conclusión
 
 El agente identifica los datos del mensaje, como `CUS-1001` y `REQ-6001`, y selecciona la tool adecuada según su descripción. En streaming, muestra cada llamada (`→`) antes de responder. Las acciones sensibles quedan pendientes de aprobación y no se envían al MCP hasta ser aprobadas. Para usar el MCP compartido, basta configurar `MCP_URL` —con `/mcp` al final— y `MCP_SCOPE` en `.env`; no hay que modificar el agente ni las tools. La primera respuesta tarda más, entre 10 y 25 segundos, porque cada paso con tools requiere otra llamada al modelo. Como mejoras, conviene contemplar fallas temporales del banco simulado y clasificar las preguntas sin una tool adecuada como `out_of_scope` o `product_question`.
+
+## Sesión 7 — Skills, memoria de trabajo y Agent Framework
+
+Dominio: `<dominio>`. La misma conversación con los dos runtimes (paso 7).
+
+| | `react` | `agent_framework` |
+|---|---|---|
+| Tools pedidas en la consulta | _(anotar)_ | _(anotar)_ |
+| La acción sensible quedó **NO SE EJECUTA** | _(anotar)_ | _(anotar)_ |
+| Pregunta de memoria respondida sin `→` | _(anotar)_ | _(anotar)_ |
+| Primer texto (ms) | _(anotar)_ | _(anotar)_ |
+| Respuesta completa (ms) | _(anotar)_ | _(anotar)_ |
+| Tokens (entrada / salida) | _(anotar)_ | _(anotar)_ |
+
+### ¿La skill frenó la tool de otro dominio?
+
+Mensaje: _(anotar)_. Respuesta: _(anotar)_.
+
+### Diferencias entre los dos runtimes
+
+_(anotar)_
+
+### Conclusión
+
+_(anotar)_
