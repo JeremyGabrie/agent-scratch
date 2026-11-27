@@ -396,3 +396,83 @@ acción pendiente sobrevivió al reinicio de `uvicorn` y se aprobó en otro proc
 y aprobó la acción de `support` usando solo la identidad administrada para AI Search y el MCP, sin ninguna api key. Cada merge a
 `main` despliega: el pipeline prueba, publica `team-10/agent:<sha>` y cambia solo la imagen de la Container App. Por indicación del
 profesor, este PR solo trae `RESULTS_AIE_16FL.md`.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agente desplegado (paso 8), el 3 de diciembre,
+contra `ca-agent-chat-10` con el código de esta sesión (`main` en `27d3043`, job `deploy` en verde). Latencia: la duración del
+span (`chat.turn` o `chat.decision`).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `c074e9ee2743474d963393cd0467a9ef` | 2 843 | 1 251 | 98 | — | — | `greeting` con pocos tokens; aun así hizo embeddings (415 ms) y AI Search (100 ms) porque todo turno busca. Foundry chat: 1 llamada, 1 214 ms. |
+| Consulta con retrieval | `e9cb23b3b92a8a285267e8dc4bbad2ca` | 7 668 | 1 437 | 899 | — | — | `product_question` con 3 fuentes. Dentro del turno: embeddings (268 ms) y AI Search (121 ms); el tiempo se lo llevó Foundry chat: 2 llamadas (reescritura y respuesta), 6 526 ms. |
+| Llamada a tool | `270ec37eadb91e0e2b3dc3067e3f74ac` | 5 307 | 2 706 | 508 | `find_branches:ok` | — | `tool find_branches` (141 ms) hijo del turno, con 3 `POST /mcp` (106 ms) en la misma operación. El MCP ya estaba caliente; el modelo se llevó 3 724 ms en 2 llamadas (pedir la tool y responder). |
+| Error controlado | `abeee7f56cd75f699c1f22e804de29f8` | 6 | — | — | — | `not_found` | `chat.decision` en rojo con `agent.error=not_found` por `call-inventada`: el agente respondió 404 en 6 ms y el `operation_Id` ubica el pedido. |
+
+Antes de la consulta con tool probé `Soy CUS-1001, ¿qué datos de contacto tengo registrados?` (`2baf246e64717de4a9fc61887e9776ec`):
+`data_query` sin tools, 11 604 ms, 1 670 de entrada y 1 299 de salida. En `support` no hay una tool para leer datos de contacto
+(solo `get_request_status`, `find_branches` y `update_contact_details`), y el agente lo dijo en vez de inventar. Fue el turno más
+lento: una sola llamada a Foundry tardó 7 269 ms.
+
+**Trazas del agente en mi laptop (paso 4).** Levanté el agente con el código de esta sesión, Cosmos DB, el MCP compartido y la
+cadena de conexión de `appi-team-10` en mi `.env`, y conversé un saludo y una consulta de datos. Las trazas llegaron a App
+Insights. Son del agente en mi laptop, no del desplegado; sirven para comparar:
+
+| Turno | `operation_Id` | Latencia (ms) | Tokens | Tools | Error |
+|---|---|---|---|---|---|
+| Saludo (`greeting`) | `d93ed00e1a54addeedac8aed22bdc493` | 9 858 | 1 367 | — | — |
+| Consulta de datos (`data_query`) | — (no lo guardé) | 25 183 | 3 836 (los dos turnos suman 4 180 de entrada y 1 023 de salida; el saludo usó 1 367) | consulta al MCP | — |
+
+`appi-team-10` lo comparten todos los del equipo: en las últimas 24 horas también aparecen turnos de la tarde (entre ellos un
+`chat.turn` fallido con `agent.error=APIConnectionError`) que no son de esta prueba, así que no los cuento como míos.
+
+**Lo que sí se verificó del código de la sesión 10:**
+
+- `tests/application/test_tracing.py`: primero **5 failed** (rojo de TDD) y después **5 passed**: un `chat.turn` por turno con
+  intención, tokens, llamadas al modelo, latencia y tools; cada tool como span hijo de su turno; el turno fallido como span
+  en rojo con `agent.error=upstream`; la decisión del asesor como `chat.decision` con la tool aprobada dentro; y una decisión
+  sin acción pendiente con `agent.error=not_found` y la excepción registrada una sola vez.
+- `tests/infrastructure/test_telemetry.py`: primero **2 failed** y después **2 passed**: sin cadena de conexión no hay
+  telemetría; con ella, `configure_azure_monitor` recibe la cadena, una credencial de Entra ID y `logger_name="agent"`.
+- Suite completa: `uv run pytest` → **146 passed, 5 skipped**, y lo mismo dentro del contenedor (`docker run --rm agent:test`).
+  Son los 151 de la guía; los 5 skipped son los golden sets, que piden el `evals.zip` de la plataforma.
+- `contextvars.copy_context()` en `mcp_tools.py`: con un MCP en memoria comprobé que la tool ve el mismo `trace_id` que el
+  `chat.turn` que la llamó. Sin ese cambio, la llamada queda fuera de la traza del turno (`trace_id` distinto).
+
+### Lo que dice el workbook
+
+Workbook **Turnos del agente** en `appi-team-10`, periodo de 1 hora, con mis turnos contra el agente desplegado. Los números de
+"Dónde se va el tiempo" salen de la misma consulta del panel, filtrada a mis cuatro `chat.turn`.
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `data_query`: **11 604 ms** (2 turnos; p50 5 307). `product_question`: **7 668 ms**. `greeting`: **2 843 ms**. |
+| Tokens por turno | 4 turnos y 1 decisión: 7 064 de entrada y 2 804 de salida, **~2 467 por turno**. Los turnos con reescritura o con tool hacen 2 llamadas al modelo; el saludo, 1. |
+| Dónde se va el tiempo de un turno | **Foundry chat: 7 llamadas, 21 963 ms (~90 %)**. Foundry embeddings: 4, 1 096 ms. Otro: 6, 613 ms. AI Search: 4, 417 ms. Cosmos DB: **29 llamadas**, 305 ms. MCP: 3, 106 ms. |
+| Tools con error | Ninguna: `find_branches` con estado `ok` (1 llamada, 141 ms). Ningún turno en rojo; el único error es el `chat.decision` provocado (`not_found`). |
+
+### ¿Qué optimizarías primero y por qué?
+
+1. **Foundry chat.** Se lleva cerca del 90 % del tiempo de los turnos desplegados (21.9 s de ~24.5 s en llamadas HTTP) y es lo
+   que se paga. La latencia sigue a los tokens de salida: el turno de 1 299 tokens de salida tardó 11.6 s y el saludo de 98,
+   2.8 s. Primero bajaría lo que el modelo genera (`gpt-5-mini` gasta tokens de razonamiento: limitar el esfuerzo de
+   razonamiento o la salida máxima) y usaría un modelo más chico para la reescritura de la pregunta, que es una llamada extra en
+   cada turno de seguimiento.
+2. **Buscar solo cuando hace falta.** El saludo pagó embeddings y AI Search (515 ms) sin usar fuentes. Saltar el retrieval en
+   `greeting` ahorra ese tiempo en cada saludo.
+3. **El MCP en frío, aunque hoy no se vio.** En el desplegado el MCP respondió en 106 ms porque estaba caliente; en mi laptop una
+   llamada en frío tardó ~10 s y en la sesión 9 hizo fallar una aprobación. Una réplica mínima del MCP lo evitaría; lo decide
+   plataforma.
+4. **Cosmos DB por volumen, no por tiempo.** 29 llamadas para 4 turnos (~7 por turno) en solo 305 ms: no es el cuello de botella
+   ahora, pero cada escritura relee el documento de la sesión; con sesiones largas conviene `patch_item`.
+
+### Conclusión
+
+Cada turno del agente desplegado deja su expediente en `appi-team-10`: `chat.turn` con intención, tokens, latencia y tools;
+`chat.decision` con la decisión del asesor y su error; y debajo, solo, lo que llamó en Azure (Foundry, AI Search, Cosmos DB y el
+MCP) con su duración. Con un `operation_Id` se reconstruye el turno completo, y el error controlado salió en rojo con
+`not_found` sin texto de la conversación ni datos del cliente en la traza. El agente desplegado no necesitó ningún cambio en Azure:
+Terraform ya ponía la cadena de conexión y la identidad administrada envía con Entra ID. Lo que dicen las trazas es claro: casi
+todo el tiempo es el modelo, así que optimizar empieza por cuántos tokens genera, no por la búsqueda ni por la base de datos. Por
+indicación del profesor, este PR solo trae `RESULTS_AIE_16FL.md`.
