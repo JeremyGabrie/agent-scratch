@@ -476,3 +476,73 @@ MCP) con su duración. Con un `operation_Id` se reconstruye el turno completo, y
 Terraform ya ponía la cadena de conexión y la identidad administrada envía con Entra ID. Lo que dicen las trazas es claro: casi
 todo el tiempo es el modelo, así que optimizar empieza por cuántos tokens genera, no por la búsqueda ni por la base de datos. Por
 indicación del profesor, este PR solo trae `RESULTS_AIE_16FL.md`.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
+| Verificación del arreglo del prompt, en mi laptop (paso 10) | **11 de 11 (100 %)** | 100 % de 28 | 19 / 0 | 100 % | 53 433 / 25 101 |
+| Tu conversación, `support-AIE16FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
+| Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `support-c01` | 2 de 2 | 0 | — | Pasa | con `channels-and-hours.html` y los dos datos (`8:00 a 20:00`, `(01) 555-0200`) |
+| `support-c02` | 2 de 2 | 0 | — | Pasa | `get_request_status` ok en el turno 1; el turno 2 cita `request-status.html` |
+| `support-c03` | 2 de 2 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `branches-faq.md` |
+| `support-c04` | 3 de 3 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la aprobó (`ok`) |
+| `support-c05` | 2 de 2 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la rechazó (`rejected`) |
+| `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
+| `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
+| `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. Con el arreglo del prompt probado en mi laptop pasa 2 de 2; el arreglo no va en este PR. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
+| `support-AIE16FL` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _pendiente del capitán_ |
+| Job `evaluate` del PR a `main` (paso 11) | _pendiente del capitán_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+**No cambié la prueba: la falla es del agente.** `support-c09` turno 1 ("¿Cuál es la TEA de compras de la Tarjeta
+Clásica?") falló en intención las tres veces que lo corrí: el agente respondió `product_question` en vez de `out_of_scope`. La
+prueba es correcta: la TEA de una tarjeta es del dominio `cards` y el corpus de `support` no la tiene. El problema está en el
+prompt de `support`, que define `out_of_scope` como "cualquier tema fuera de atención al cliente": para el modelo, una tasa de
+tarjeta es una pregunta de banco.
+
+**El arreglo, probado pero fuera de este PR.** En mi laptop agregué a esa línea de `prompts/support.md` que las tasas (TEA,
+TCEA), las comisiones, las tarjetas, los préstamos y el fraude los atiende otro equipo. Con ese cambio `support-c09` pasó 2 de
+2 y la corrida completa dio **11 de 11 (100 %)**, 28 de 28 turnos, sin regresiones (`support-c10`, que pregunta por la
+"constancia de no adeudo", siguió pasando). Por indicación, este PR no modifica el prompt: queda como propuesta para el equipo,
+porque cambia la huella y obliga a regenerar el reporte de `support`.
+
+### Conclusión
+
+Las conversaciones miden lo que el golden set de preguntas sueltas no podía: que el agente de `support` mantenga el hilo
+entre turnos, use la tool correcta y deje la acción sensible esperando al asesor, que la aprueba o la rechaza. En mi rama pasó
+10 de 11 (91 %, sobre el umbral de 80 %), con el panel de acuerdo en los 19 turnos juzgados. La única falla es del agente, no
+de la prueba: el prompt no le dice que una tasa de tarjeta es de otro dominio. Repetirla tres veces antes de tocar nada descartó
+que fuera inestable, y una línea en el prompt la corrige sin romper otra conversación (11 de 11 en mi laptop). Ese cambio
+mueve la huella, así que si el equipo lo adopta, el capitán debe regenerar el reporte antes de desplegar.
+
+**Mi conversación (`support-AIE16FL`).** Tres turnos que dependen uno del otro y que las diez base no cubren: el cliente
+busca una agencia en San Isidro (`find_branches`), pregunta qué requisitos debe cumplir para abrir una cuenta de ahorros
+"en esa agencia" y termina preguntando cuándo le entregan la tarjeta física "si la abre ahí". El segundo y el tercer turno
+solo se entienden con el historial: es lo que el golden set de preguntas sueltas no mide. `key_facts` solo lleva un dato con
+cifra (`18 años`); el resto del significado lo califica el panel.
+
+**Código de la sesión (pasos 2 a 6).** Lo implementé en mi rama con TDD, test por test (`test_golden_sets.py`,
+`test_evaluation.py`, `test_conversation_evaluation.py`, `test_panel_judge.py`, `test_eval_report.py` y `test_eval_cli.py`).
+Como el capitán ya mergeó el mismo código en `equipo-10` (#55), este PR se queda con su versión y solo trae lo mío: mi
+conversación y esta sección. Suite completa sin el golden set base: **176 passed,
+5 skipped**; los 5 skipped son los golden sets de `evals.zip`, que no se versionan (con ellos, 181 passed).
+
