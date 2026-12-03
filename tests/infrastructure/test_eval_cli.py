@@ -20,8 +20,7 @@ def root(tmp_path, monkeypatch):
     files = {
         "src/agent/app.py": "def main():\n    return 1\n",
         "evals/golden/fraud.jsonl": json.dumps({"id": "fraud-01", "type": "answerable", "question": "¿Cuál es el plazo de un reclamo?",
-                                                "expected_intent": "product_question",
-                                                "expected_sources": ["claims-regulation.pdf"]}),
+                                                "expected_intent": "product_question", "expected_sources": ["claims-regulation.pdf"]}),
         "evals/conversations/fraud.jsonl": "\n".join([
             json.dumps({"id": "fraud-c01", "turns": [{"message": "Hola", "expected_intent": "greeting"}]}),
             json.dumps({"id": "fraud-c02", "turns": [{"message": "¿A cuánto está el dólar?", "expected_intent": "product_question"}]}),

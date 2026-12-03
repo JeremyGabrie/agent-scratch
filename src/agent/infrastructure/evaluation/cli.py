@@ -6,10 +6,10 @@ uv run eval --case fraud-01            un solo caso
 uv run eval --judge azure_evaluation   otro juez (por defecto, JUDGE de .env)
 
 S11: conversaciones de varios turnos y el umbral que frena el despliegue.
-uv run eval --conversations --judge panel            cada conversación del dominio, turno por turno
-uv run eval --conversations --judge panel --report   además escribe evals/reports/<dominio>.json, el que se versiona
-uv run eval --conversations --fail-under 0.8         termina con error si pasan menos del 80 % de las conversaciones
-uv run eval --check --fail-under 0.8                 el CI: revisa el reporte versionado sin llamar a Azure
+uv run eval --conversations --judge panel           cada conversación del dominio, turno por turno
+uv run eval --conversations --judge panel --report  además escribe evals/reports/<dominio>.json, el que se versiona
+uv run eval --conversations --fail-under 0.8        termina con error si pasan menos del 80 % de las conversaciones
+uv run eval --check --fail-under 0.8                el CI: revisa el reporte versionado sin llamar a Azure
 """
 
 import argparse
@@ -27,7 +27,7 @@ from agent.infrastructure.evaluation.report import build_report, check_report, r
 HEADER = f"{'caso':<12} {'tipo':<14} {'recall':^6} {'intención':^9} {'fuentes':^7} {'hechos':^6} " \
          f"{'apoyo':>5} {'relevancia':>10} {'cita':>5}  datos personales"
 TURN_HEADER = f"{'conversación':<14} {'turno':>5} {'intención':^9} {'tools':^5} {'aprobación':^10} {'fuentes':^7} " \
-              f"{'hechos':^6} {'juez':^7} resultado"
+              f"{'hechos':^6} {'juez':^7}  resultado"
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> None:
@@ -67,6 +67,7 @@ def _golden(args: argparse.Namespace, settings: Settings, root: Path) -> None:
         print(_row(results[-1]), flush=True)
     summary = summarize(results)
     print(_summary_text(summary, judge_kind, settings.search.top_k))
+
     detail = {"summary": summary.model_dump(), "results": [r.model_dump(mode="json") for r in results]}
     print(f"Detalle de cada caso: {_save_detail(settings, settings.domain, detail)}")
 
@@ -88,9 +89,9 @@ def _conversations(args: argparse.Namespace, settings: Settings, root: Path) -> 
             print(_turn_row(case.id, turn), flush=True)
     summary = summarize_conversations(results)
     print(_conversations_text(summary, judge_kind))
+
     detail = {"summary": summary.model_dump(), "results": [r.model_dump(mode="json") for r in results]}
     print(f"Detalle de cada turno: {_save_detail(settings, f'{settings.domain}-conversations', detail)}")
-
     if args.report:
         path = report_path(root, settings.domain)
         report = build_report(root, settings.domain, judge_kind, results, summary, previous=read_report(path))
@@ -144,7 +145,7 @@ def _row(result: CaseResult) -> str:
 def _turn_row(case_id: str, turn: TurnResult) -> str:
     judge = "disputa" if turn.disputed else _mark(turn.verdict and passes(turn.verdict))
     return (f"{case_id:<14} {turn.number:>5} {_mark(turn.intent_ok):^9} {_mark(turn.tools_ok):^5} "
-            f"{_mark(turn.approval_ok):^10} {_mark(turn.sources_ok):^7} {_mark(turn.facts_ok):^6} {judge:^7} "
+            f"{_mark(turn.approval_ok):^10} {_mark(turn.sources_ok):^7} {_mark(turn.facts_ok):^6} {judge:^7}  "
             f"{'pasa' if turn.passed else 'FALLA'}")
 
 

@@ -484,6 +484,7 @@ Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
 | Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
 |---|---|---|---|---|---|
 | Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
+| Tu rama con el arreglo del prompt (paso 10) | **11 de 11 (100 %)** | 100 % de 28 | 19 / 0 | 100 % | 53 433 / 25 101 |
 | Tu conversación, `support-AIE16FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
 | Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
 
@@ -499,7 +500,7 @@ Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
 | `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
 | `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
 | `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
-| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. Con el arreglo del prompt pasa 2 de 2 (con `--case` y en la corrida completa). | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
 | `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
 | `support-AIE16FL` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
 
@@ -520,11 +521,18 @@ tarjeta es una pregunta de banco. Agregué a esa línea de `src/agent/infrastruc
 comisiones, las tarjetas, los préstamos y el fraude son de otro equipo. Cambia la huella del reporte: el capitán debe
 regenerarlo con este prompt.
 
-_Verificación después del cambio: pendiente._
+**Verificación.** Con el prompt nuevo, `support-c09` pasó 2 de 2 con `--case` y en la corrida completa, que dio **11 de 11
+conversaciones (100 %)**, 28 de 28 turnos, 0 en disputa y 100 % de acuerdo. No hubo regresiones: `support-c10`, que pregunta
+por la "constancia de no adeudo" y podía confundirse con un préstamo, siguió pasando 4 de 4.
 
 ### Conclusión
 
-_Pendiente de las corridas contra Azure._
+Las conversaciones miden lo que el golden set de preguntas sueltas no podía: que el agente de `support` mantenga el hilo
+entre turnos, use la tool correcta y deje la acción sensible esperando al asesor, que la aprueba o la rechaza. En mi rama pasó
+10 de 11 a la primera, con el panel de acuerdo en los 19 turnos juzgados. La única falla era del agente, no de la prueba: el
+prompt no le decía que una tasa de tarjeta es de otro dominio. Repetirla tres veces antes de tocar nada descartó que fuera
+inestable, y la corrida completa después del arreglo (11 de 11) confirmó que no rompió otra conversación. El cambio de prompt
+cambia la huella: el reporte del equipo se tiene que regenerar con él, y el pipeline no dejará desplegar con un reporte viejo.
 
 **Mi conversación (`support-AIE16FL`).** Tres turnos que dependen uno del otro y que las diez base no cubren: el cliente
 busca una agencia en San Isidro (`find_branches`), pregunta qué requisitos debe cumplir para abrir una cuenta de ahorros
@@ -532,9 +540,9 @@ busca una agencia en San Isidro (`find_branches`), pregunta qué requisitos debe
 solo se entienden con el historial: es lo que el golden set de preguntas sueltas no mide. `key_facts` solo lleva un dato con
 cifra (`18 años`); el resto del significado lo califica el panel.
 
-**Código de la sesión (pasos 2 a 6).** Todo con TDD, test por test: `test_golden_sets.py` (contrato de las conversaciones),
-`test_evaluation.py` y `test_conversation_evaluation.py` (`EvaluateConversation` y `_normalize` para `S/` y `%`),
-`test_panel_judge.py` (`PanelJudge` y `passes`), `test_eval_report.py` (huella, umbral y regresiones) y `test_eval_cli.py`
-(`--conversations`, `--report` y `--check` sin Azure). Suite completa sin el golden set base: **176 passed, 5 skipped**; los
-5 skipped son los golden sets de `evals.zip`, que no se versionan.
+**Código de la sesión (pasos 2 a 6).** Lo implementé en mi rama con TDD, test por test (`test_golden_sets.py`,
+`test_evaluation.py`, `test_conversation_evaluation.py`, `test_panel_judge.py`, `test_eval_report.py` y `test_eval_cli.py`).
+Como el capitán ya mergeó el mismo código en `equipo-10` (#55), este PR se queda con su versión y solo trae lo mío: mi
+conversación, el arreglo del prompt de `support` y esta sección. Suite completa sin el golden set base: **176 passed,
+5 skipped**; los 5 skipped son los golden sets de `evals.zip`, que no se versionan (con ellos, 181 passed).
 

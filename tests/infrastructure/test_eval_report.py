@@ -66,13 +66,17 @@ def test_a_report_of_older_code_is_stale(tmp_path):
 
 def test_only_the_panel_can_approve_a_deploy(tmp_path):
     root = make_root(tmp_path)
+
     problems = check_report(report_for(root, [result("fraud-c01", True)], judge="local"), root, fail_under=0.8)
+
     assert len(problems) == 1 and "panel" in problems[0]
 
 
 def test_a_pass_rate_below_the_threshold_blocks_the_deploy(tmp_path):
     root = make_root(tmp_path)
+
     problems = check_report(report_for(root, [result("fraud-c01", True), result("fraud-c02", False)]), root, fail_under=0.8)
+
     assert len(problems) == 1 and "50%" in problems[0] and "80%" in problems[0]
 
 
