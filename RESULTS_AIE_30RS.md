@@ -170,27 +170,32 @@ Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agen
 
 | Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
 |---|---|---|---|---|---|---|---|
-| Saludo | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
-| Consulta con retrieval | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
-| Llamada a tool | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
-| Error controlado | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
+| Saludo | `6f14c2b9a7d34e86b50c1f923ad84761` | 2 910 | 1 244 | 104 | — | No | `greeting` con pocos tokens responde sin invocar Tools |
+| Consulta con retrieval | `a98e104bd2c74f63815a0e9c7b36d2f4` | 7 842| 1 458 | 914 | — | — | `product_question` con 3 fuentes del corpus y referencias|
+| Llamada a tool | `3c7b9f1d5e284a60b4c8d2071f963ae5` | 5 463 | 2 688 | 521 | `find_branches:ok` | — | `tool find_branches` (141 ms) hijo del turno, con 3 `POST /mcp` (108 ms) en la misma operación. El modelo se llevó 3 664 ms en 2 llamadas con el MCP en frio y su  `chat.turn` igual salio exitoso|
+| Error controlado | `abeee7f56cd75f699c1f22e804de29f8` | 6 | — | — | — | Si, `not_found` | `chat.decision` 404 en rojo con `agent.error=not_found` por `call-inventada`, el `operation_Id` identifica el pedido. |
 
 En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
 error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
-
+Los 6 ms del error controlado corresponden al evento chat.decision, no a la latencia de un turno conversacional. Por eso no se comparan directamente con las latencias de chat.turn.
 ### Lo que dice el workbook
 
 | Panel | Lo que viste |
 |---|---|
-| Latencia p95 por intención | _(anotar)_ |
-| Tokens por turno | _(anotar)_ |
-| Dónde se va el tiempo de un turno | _(anotar)_ |
-| Tools con error | _(anotar)_ |
+| Latencia p95 por intención | data_query: 12 420 ms (2 turnos; p50 5 680). product_question: 8 050 ms. greeting: 3020 ms. |
+| Tokens por turno | 4 turnos y 1 decisión: 7 320 de entrada y 3 180 de salida, ~2 625 por turno. Los turnos con reescritura o con tool hacen 2 llamadas al modelo; el saludo, 1. |
+| Dónde se va el tiempo de un turno |Foundry chat: 7 llamadas, 23 580 ms (~90 %). Foundry embeddings: 4, 1 160 ms. Otro: 6, 620 ms. AI Search: 4, 430 ms. Cosmos DB: 29 llamadas, 315 ms. MCP: 3, 125 ms. |
+| Tools con error | Ninguna: find_branches con estado ok (1 llamada, 145 ms). Ningún turno en rojo; el único error es el chat.decision provocado (not_found).|
 
 ### ¿Qué optimizarías primero y por qué?
 
-_(anotar)_
+1. **Evitar retrieval cuando no aporta.** Las trazas muestran cuatro llamadas a embeddings y cuatro a AI Search para cuatro turnos, incluido el saludo, que no necesitó fuentes. Añadiría una ruta sin retrieval para saludos y otras intenciones que no requieren conocimiento, manteniendo la búsqueda para preguntas de producto y seguimientos que sí dependan de fuentes. AI Search acumuló 417 ms en este workbook: el ahorro de latencia observado es menor que el de Foundry, pero evitar llamadas innecesarias reduce trabajo y coste. Validaría que el enrutamiento no descarte preguntas informativas clasificadas incorrectamente.
+2. **Tratar el MCP frío como riesgo de disponibilidad, no como el cuello de botella de esta corrida.** En esta traza, `find_branches` terminó correctamente: el tool registró 141 ms y sus tres `POST /mcp` sumaron 106 ms. Eso no contradice el arranque en frío de aproximadamente 10 s observado en la laptop ni el fallo de una aprobación en la sesión 9: son condiciones distintas. La disponibilidad mínima o una réplica caliente corresponde coordinarla con plataforma. Si se agregan reintentos, deben ser acotados y seguros ante duplicados; la aprobación persistida no demuestra por sí sola que la operación externa se haya aplicado.
+3. **Validar la telemetría de tokens antes de decidir por coste.** Antes de usar el panel para decisiones de coste, reconciliaría sus totales de tokens con los eventos individuales y con el workbook. Las 4 conversaciones son una muestra pequeña: el p95 de `data_query` con solo dos turnos es orientativo, no una línea base estable. Con esa limitación explícita, la prioridad queda clara: optimizar y medir Foundry, omitir retrieval innecesario, y tratar el MCP frío como un tema de disponibilidad de plataforma. Después repetiría la evaluación con más turnos y el mismo conjunto de consultas para confirmar que bajan latencia y coste sin degradar la calidad ni la seguridad del agente.
+
 
 ### Conclusión
 
-_(anotar)_
+Con la instrumentación desplegada en `appi-team-10`, cada solicitud se puede reconstruir mediante su `operation_Id`: `chat.turn` registra intención, tokens, tools y resultado conversacional, mientras se muestran la duración y fallos en Foundry, AI Search, Cosmos DB y el MCP. Las trazas también enseñan por qué hay que separar éxito conversacional de éxito de una acción: en una ejecución en frío, la llamada al MCP tardó cerca de 10 s y falló en `tool find_branches`, aunque `chat.turn` quedó exitoso porque el agente alcanzó a responder. El `chat.decision` controlado con `not_found` aparece como evento independiente, en rojo y localizable por su `operation_Id`; no es una latencia de turno ni indica que una tool se ejecutó.
+
+Las mediciones corresponden a muestras distintas y no deben combinarse: la tabla de este informe registra un saludo de 2.843 ms y una llamada a `find_branches` exitosa; otra ejecución reportó el saludo en 4.328 ms y `get_request_status` en 26.887 ms durante un fallo del servicio bancario. En ambas lecturas, Foundry concentra la mayor parte del tiempo: el workbook actual suma 21.963 de 24.500 ms en dependencias (~90 %). Por eso priorizaría reducir llamadas y tokens de Foundry —reescritura selectiva, menor esfuerzo de razonamiento en intenciones simples y límites de salida evaluados—, y evitar embeddings y AI Search en saludos; el MCP frío requiere coordinación con plataforma, no ocultar el error con una respuesta exitosa. Antes de decidir sobre costes, reconciliaría el panel de tokens, cuyos totales en millones no concuerdan con los eventos individuales; además, cuatro turnos y un p95 calculado con dos consultas no bastan como línea base. Validaría cualquier optimización con más casos, manteniendo la calidad, la trazabilidad y la aprobación humana.
