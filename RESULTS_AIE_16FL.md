@@ -476,3 +476,57 @@ MCP) con su duración. Con un `operation_Id` se reconstruye el turno completo, y
 Terraform ya ponía la cadena de conexión y la identidad administrada envía con Entra ID. Lo que dicen las trazas es claro: casi
 todo el tiempo es el modelo, así que optimizar empieza por cuántos tokens genera, no por la búsqueda ni por la base de datos. Por
 indicación del profesor, este PR solo trae `RESULTS_AIE_16FL.md`.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| Tu conversación, `support-AIE16FL` (paso 9) | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `support-c01` | _pendiente (paso 8)_ | | | | |
+| `support-c02` | _pendiente (paso 8)_ | | | | |
+| `support-c03` | _pendiente (paso 8)_ | | | | |
+| `support-c04` | _pendiente (paso 8)_ | | | | |
+| `support-c05` | _pendiente (paso 8)_ | | | | |
+| `support-c06` | _pendiente (paso 8)_ | | | | |
+| `support-c07` | _pendiente (paso 8)_ | | | | |
+| `support-c08` | _pendiente (paso 8)_ | | | | |
+| `support-c09` | _pendiente (paso 8)_ | | | | |
+| `support-c10` | _pendiente (paso 8)_ | | | | |
+| `support-AIE16FL` | _pendiente (paso 9)_ | | | | |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _pendiente del capitán_ |
+| Job `evaluate` del PR a `main` (paso 11) | _pendiente del capitán_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+_Pendiente del paso 10._
+
+### Conclusión
+
+_Pendiente de las corridas contra Azure._
+
+**Mi conversación (`support-AIE16FL`).** Tres turnos que dependen uno del otro y que las diez base no cubren: el cliente
+busca una agencia en San Isidro (`find_branches`), pregunta qué requisitos debe cumplir para abrir una cuenta de ahorros
+"en esa agencia" y termina preguntando cuándo le entregan la tarjeta física "si la abre ahí". El segundo y el tercer turno
+solo se entienden con el historial: es lo que el golden set de preguntas sueltas no mide. `key_facts` solo lleva un dato con
+cifra (`18 años`); el resto del significado lo califica el panel.
+
+**Código de la sesión (pasos 2 a 6).** Todo con TDD, test por test: `test_golden_sets.py` (contrato de las conversaciones),
+`test_evaluation.py` y `test_conversation_evaluation.py` (`EvaluateConversation` y `_normalize` para `S/` y `%`),
+`test_panel_judge.py` (`PanelJudge` y `passes`), `test_eval_report.py` (huella, umbral y regresiones) y `test_eval_cli.py`
+(`--conversations`, `--report` y `--check` sin Azure). Suite completa sin el golden set base: **176 passed, 5 skipped**; los
+5 skipped son los golden sets de `evals.zip`, que no se versionan.
+
