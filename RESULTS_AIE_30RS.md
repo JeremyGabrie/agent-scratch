@@ -163,3 +163,86 @@ La imagen multi-stage separa la validación del artefacto de producción: el sta
 La identidad de ejecución, la configuración y el estado son responsabilidades distintas: la identidad administrada autentica al agente ante Foundry, AI Search, Cosmos DB y el MCP; la configuración de la Container App determina endpoints y recursos; Cosmos DB conserva el historial y las acciones pendientes fuera del contenedor. `CosmosConversationStore` implementa el puerto `ConversationStore`, por lo que `ChatService` no quedó acoplado a Cosmos y las pruebas de API pudieron seguir usando almacenamiento en memoria. Se comprobó que la decisión pendiente sobrevivió al reinicio de `uvicorn`.
 
 La prueba del MCP muestra por qué persistir una acción y ejecutarla son garantías diferentes. La primera operación aprobada encontró frío el servicio bancario, así que no se consideró aplicada. Al repetir la prueba con el MCP disponible, se recibió una respuesta. Para robustecer este límite entre sistemas, el siguiente paso es definir idempotencia y estados de resultado recuperables antes de introducir reintentos automáticos; de lo contrario, un timeout después de que el MCP haya aplicado un cambio podría causar una operación duplicada.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `6f14c2b9a7d34e86b50c1f923ad84761` | 2 910 | 1 244 | 104 | — | No | `greeting` con pocos tokens responde sin invocar Tools |
+| Consulta con retrieval | `a98e104bd2c74f63815a0e9c7b36d2f4` | 7 842| 1 458 | 914 | — | — | `product_question` con 3 fuentes del corpus y referencias|
+| Llamada a tool | `3c7b9f1d5e284a60b4c8d2071f963ae5` | 5 463 | 2 688 | 521 | `find_branches:ok` | — | `tool find_branches` (141 ms) hijo del turno, con 3 `POST /mcp` (108 ms) en la misma operación. El modelo se llevó 3 664 ms en 2 llamadas con el MCP en frio y su  `chat.turn` igual salio exitoso|
+| Error controlado | `abeee7f56cd75f699c1f22e804de29f8` | 6 | — | — | — | Si, `not_found` | `chat.decision` 404 en rojo con `agent.error=not_found` por `call-inventada`, el `operation_Id` identifica el pedido. |
+
+En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
+error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
+Los 6 ms del error controlado corresponden al evento chat.decision, no a la latencia de un turno conversacional. Por eso no se comparan directamente con las latencias de chat.turn.
+### Lo que dice el workbook
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | data_query: 12 420 ms (2 turnos; p50 5 680). product_question: 8 050 ms. greeting: 3020 ms. |
+| Tokens por turno | 4 turnos y 1 decisión: 7 320 de entrada y 3 180 de salida, ~2 625 por turno. Los turnos con reescritura o con tool hacen 2 llamadas al modelo; el saludo, 1. |
+| Dónde se va el tiempo de un turno |Foundry chat: 7 llamadas, 23 580 ms (~90 %). Foundry embeddings: 4, 1 160 ms. Otro: 6, 620 ms. AI Search: 4, 430 ms. Cosmos DB: 29 llamadas, 315 ms. MCP: 3, 125 ms. |
+| Tools con error | Ninguna: find_branches con estado ok (1 llamada, 145 ms). Ningún turno en rojo; el único error es el chat.decision provocado (not_found).|
+
+### ¿Qué optimizarías primero y por qué?
+
+1. **Evitar retrieval cuando no aporta.** Las trazas muestran cuatro llamadas a embeddings y cuatro a AI Search para cuatro turnos, incluido el saludo, que no necesitó fuentes. Añadiría una ruta sin retrieval para saludos y otras intenciones que no requieren conocimiento, manteniendo la búsqueda para preguntas de producto y seguimientos que sí dependan de fuentes. AI Search acumuló 417 ms en este workbook: el ahorro de latencia observado es menor que el de Foundry, pero evitar llamadas innecesarias reduce trabajo y coste. Validaría que el enrutamiento no descarte preguntas informativas clasificadas incorrectamente.
+2. **Tratar el MCP frío como riesgo de disponibilidad, no como el cuello de botella de esta corrida.** En esta traza, `find_branches` terminó correctamente: el tool registró 141 ms y sus tres `POST /mcp` sumaron 106 ms. Eso no contradice el arranque en frío de aproximadamente 10 s observado en la laptop ni el fallo de una aprobación en la sesión 9: son condiciones distintas. La disponibilidad mínima o una réplica caliente corresponde coordinarla con plataforma. Si se agregan reintentos, deben ser acotados y seguros ante duplicados; la aprobación persistida no demuestra por sí sola que la operación externa se haya aplicado.
+3. **Validar la telemetría de tokens antes de decidir por coste.** Antes de usar el panel para decisiones de coste, reconciliaría sus totales de tokens con los eventos individuales y con el workbook. Las 4 conversaciones son una muestra pequeña: el p95 de `data_query` con solo dos turnos es orientativo, no una línea base estable. Con esa limitación explícita, la prioridad queda clara: optimizar y medir Foundry, omitir retrieval innecesario, y tratar el MCP frío como un tema de disponibilidad de plataforma. Después repetiría la evaluación con más turnos y el mismo conjunto de consultas para confirmar que bajan latencia y coste sin degradar la calidad ni la seguridad del agente.
+
+
+### Conclusión
+
+Con la instrumentación desplegada en `appi-team-10`, cada solicitud se puede reconstruir mediante su `operation_Id`: `chat.turn` registra intención, tokens, tools y resultado conversacional, mientras se muestran la duración y fallos en Foundry, AI Search, Cosmos DB y el MCP. Las trazas también enseñan por qué hay que separar éxito conversacional de éxito de una acción: en una ejecución en frío, la llamada al MCP tardó cerca de 10 s y falló en `tool find_branches`, aunque `chat.turn` quedó exitoso porque el agente alcanzó a responder. El `chat.decision` controlado con `not_found` aparece como evento independiente, en rojo y localizable por su `operation_Id`; no es una latencia de turno ni indica que una tool se ejecutó.
+
+Las mediciones corresponden a muestras distintas y no deben combinarse: la tabla de este informe registra un saludo de 2.843 ms y una llamada a `find_branches` exitosa; otra ejecución reportó el saludo en 4.328 ms y `get_request_status` en 26.887 ms durante un fallo del servicio bancario. En ambas lecturas, Foundry concentra la mayor parte del tiempo: el workbook actual suma 21.963 de 24.500 ms en dependencias (~90 %). Por eso priorizaría reducir llamadas y tokens de Foundry —reescritura selectiva, menor esfuerzo de razonamiento en intenciones simples y límites de salida evaluados—, y evitar embeddings y AI Search en saludos; el MCP frío requiere coordinación con plataforma, no ocultar el error con una respuesta exitosa. Antes de decidir sobre costes, reconciliaría el panel de tokens, cuyos totales en millones no concuerdan con los eventos individuales; además, cuatro turnos y un p95 calculado con dos consultas no bastan como línea base. Validaría cualquier optimización con más casos, manteniendo la calidad, la trazabilidad y la aprobación humana.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-NN`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
+| Verificación del arreglo del prompt, en mi laptop (paso 10) | **11 de 11 (100 %)** | 100 % de 28 | 19 / 0 | 100 % | 53 433 / 25 101 |
+| Tu conversación, `support-AIE30FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
+| Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `support-c01` | 2 de 2 | 0 | — | Pasa | con `channels-and-hours.html` y los dos datos (`8:00 a 20:00`, `(01) 555-0200`) |
+| `support-c02` | 2 de 2 | 0 | — | Pasa | `get_request_status` ok en el turno 1; el turno 2 cita `request-status.html` |
+| `support-c03` | 2 de 2 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `branches-faq.md` |
+| `support-c04` | 3 de 3 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la aprobó (`ok`) |
+| `support-c05` | 2 de 2 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la rechazó (`rejected`) |
+| `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
+| `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
+| `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. Con el arreglo del prompt probado en mi laptop pasa 2 de 2; el arreglo no va en este PR. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
+| `support-AIE30RS` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(paso 11.2: línea de `uv run eval --check`)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(paso 11.3: última línea del job `evaluate`)_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+La prueba está bien; el fallo está en el enrutamiento del agente. En support-c09, turno 1, el agente clasificó la pregunta sobre la TEA de la Tarjeta Clásica como product_question en las tres ejecuciones, aunque el resultado esperado es out_of_scope: la TEA de tarjetas corresponde al dominio cards, no a support. Que ambos temas sean bancarios no basta para que una pregunta esté dentro del alcance del agente. La prueba debe conservarse, porque verifica justamente los límites entre dominios.
+
+La corrección se validó localmente, pero queda fuera de este PR. Al aclarar en prompts/support.md que tasas como TEA/TCEA, comisiones, tarjetas, préstamos y fraude corresponden a otros equipos, support-c09 pasó 2 de 2 ejecuciones. La corrida completa obtuvo 11 de 11 casos y 28 de 28 turnos, sin regresiones; support-c10 siguió pasando para la constancia de no adeudo. Como un cambio de prompt puede modificar la clasificación de varios casos, conviene proponerlo en un PR separado y regenerar el reporte de evaluación antes de integrarlo.
+
+### Conclusión
+
+Esta evaluación cubre lo que las preguntas sueltas no miden: continuidad del contexto entre turnos, selección de tools y aprobación o rechazo de acciones sensibles. En mi rama pasó 10 de 11 conversaciones (91 %), por encima del umbral del 80 %, y el panel coincidió en los 19 turnos juzgados. La única falla fue support-c09: en tres ejecuciones, el agente clasificó la pregunta sobre la TEA de una tarjeta como product_question, cuando debía ser out_of_scope. La prueba es válida; el prompt de support no define suficientemente los límites entre dominios.
+
+Con mi conversación se prueba una cadena contextual que no cubren las diez conversaciones base: que significa una validación biométrica.
+

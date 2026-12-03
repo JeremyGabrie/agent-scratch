@@ -252,7 +252,7 @@ Qué cambiaría para cumplir todo:
 
 ## Sesión 6 — Tools del MCP en el chat
 
-Dominio: `support`. MCP: el mock (`http://127.0.0.1:8200/mcp`) y el compartido (`bank-mcp`, `https://ca-mcp-server.icybush-2ea2dfc1.eastus2.azurecontainerapps.io/mcp`, con `MCP_SCOPE`). Fecha: 2026-11-16.
+Dominio: `support`. MCP: el mock (`http://127.0.0.1:8200/mcp`) y el compartido (`bank-mcp`, `https://ca-mcp-server.<...>.azurecontainerapps.io/mcp`, con `MCP_SCOPE`). Fecha: 2026-11-16.
 
 ### Tools de tu dominio
 
@@ -384,3 +384,76 @@ Ninguna es una api key ni una contraseña: son endpoints, nombres de recursos y 
 ### Conclusión
 
 El historial y la acción pendiente ya no viven en el proceso: una decisión del asesor llega aunque `uvicorn` se haya reiniciado entre el pedido y la aprobación. `CosmosConversationStore` es otra implementación del puerto `ConversationStore`, así que `ChatService` no cambió, y los tests de la API siguen en memoria. La imagen de producción no trae `.env` ni `data/`: Azure pone los endpoints y la identidad administrada, la imagen pone lo que no cambia entre entornos, y sin AI Search se detiene en vez de arrancar a medias. En Azure, el merge a `main` corrió los tests, publicó la imagen y creó una revisión nueva sin tocar a mano la Container App. El mismo chat de la laptop, con un token de mi `az login`, obtuvo `Fuentes:` de AI Search y aprobó la acción en el MCP. Las dos cosas las hizo la identidad administrada, sin una sola api key.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agente desplegado (paso 8): revisión `ca-agent-chat-10--0000005`, imagen `team-10/agent:27d304359ffbf7af3219925fe391de1287d6925d`, con `Telemetría: App Insights del equipo` en su log de arranque.
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `054f5177daceb781fdf38a1abca45c4d` | 2931 | 1214 | 104 | — | — | `greeting` con 1 llamada al modelo (1673 ms). Igual corrió embeddings y AI Search (448 ms) y, por ser el primer turno de la réplica, 4 `GET /msi/token` (538 ms). |
+| Consulta con retrieval | `3fbb2daf4d5db2c57a3d84c05e959edb` | 5021 | 1243 | 551 | — | — | `product_question` con 3 fuentes de `account-opening.md`. Embeddings en 171 ms y AI Search en 96 ms; el modelo se llevó 3954 ms (79 % del turno). |
+| Llamada a tool | `52f20792e7c8b8270acfe640ebaf723e` | 6217 | 2712 | 568 | `find_branches:ok` | — | 2 llamadas al modelo (4717 ms); `tool find_branches` en 131 ms, con su `POST /mcp` dentro del turno. El primer intento (`c3824526defe5f0b33be85fceef5dddd`, 16439 ms) dejó `tool find_branches` en rojo tras 10070 ms con el MCP en frío, y su `chat.turn` igual salió exitoso. |
+| Error controlado | `d49f5b14b27c7f531d53c65ec2e6c324` | 6 | — | — | — | `not_found` | `POST /chat/actions` 404 y `chat.decision` en rojo. Su única dependencia es la lectura de la sesión en Cosmos DB (404). El `operation_Id` ubica el pedido y `session_Id` muestra la sesión inventada. |
+
+### Lo que dice el workbook
+
+Periodo de 4 horas: 5 turnos (4 `chat.turn` y 1 `chat.decision`), todos de estas pruebas, con 1 error.
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `data_query` 16439 ms (p50 6217 ms, 2 turnos), `product_question` 5021 ms y `greeting` 2931 ms. El p95 de `data_query` lo arrastra el intento con el MCP en frío. |
+| Tokens por turno | 7826 de entrada y 1861 de salida: 2422 tokens y 1.5 llamadas al modelo por turno. Los turnos con tool casi duplican la entrada (2657 y 2712 contra 1214 y 1243) porque llaman 2 veces al modelo. |
+| Dónde se va el tiempo de un turno | Foundry chat: 6 llamadas y 15545 ms (p95 4038 ms). Luego el MCP con 10152 ms, casi todo del intento en frío (10020 ms). Embeddings 832 ms, AI Search 426 ms, Cosmos DB 366 ms en 32 llamadas y `otro` 538 ms (los tokens de la identidad administrada). |
+| Tools con error | `find_branches`: 1 `error` (10070 ms) y 1 `ok` (131 ms). |
+
+### ¿Qué optimizarías primero y por qué?
+
+La llamada al modelo. En cada turno sano se lleva entre el 57 % y el 79 % del tiempo (1673 de 2931 ms, 3954 de 5021 ms y 4717 de 6217 ms), y los turnos con tool la pagan dos veces. Además, los tokens de salida superan al texto visible: el saludo gastó 104 tokens en una frase de 10 palabras, así que `gpt-5-mini` probablemente gasta tokens en razonar. Lo primero que probaría es bajar el esfuerzo de razonamiento en las intenciones simples, y mediría el cambio con el mismo workbook. El MCP en frío es el pico más grande, pero es compartido y de plataforma: lo llevaría a plataforma (una réplica mínima) sin tocar el agente.
+
+### Conclusión
+
+Cada turno deja ahora un expediente en `appi-team-10`. El `chat.turn` trae la intención, los tokens, las tools y el error, y debajo aparecen Foundry, AI Search, Cosmos DB y el MCP con su duración. El agente desplegado manda las trazas sin cambios a mano en Azure: Terraform ya ponía la cadena de conexión y la identidad administrada ya tenía el rol. Las trazas mostraron lo que el log de la sesión 9 escondía. La primera llamada al MCP tardó 10 s y falló, pero el `chat.turn` quedó exitoso porque el agente respondió. La falla solo se ve en el span hijo `tool find_branches` y en el panel Tools del MCP. El error controlado sale como `chat.decision` en rojo con `not_found`, y su `operation_Id` lo ubica. Con el workbook, la prioridad sale de los datos: el modelo se lleva la mayor parte de cada turno.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval). Corridas del 3 de diciembre de 2026 contra Azure (AI Search `idx-team-10`, MCP compartido, Agent Framework), con el historial en memoria: pasé `COSMOS_ENDPOINT` vacío como variable de entorno.
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 10 de 11 (91 %): las diez base (9 de 10) y `support-AIE20JG`, que ya estaba en `equipo-10` | 96 % de 27 | 19 / 0 | 100 % | 48145 / 25060 |
+| Tu conversación, `support-AIE38DH` (paso 9) | 1 de 1 (100 %), con el caso corregido | 100 % de 3 | 3 / 0 | 100 % | 4500 / 2610 |
+| Reporte del equipo (paso 11) | Pendiente: al 3 de diciembre el capitán no ha subido `evals/reports/support.json` | Pendiente | Pendiente | Pendiente | Pendiente |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `support-c01` | 2/2 | 0 | | | |
+| `support-c02` | 2/2 | 0 | | | |
+| `support-c03` | 2/2 | 0 | | | |
+| `support-c04` | 3/3 | 0 | | | |
+| `support-c05` | 2/2 | 0 | | | |
+| `support-c06` | 3/3 | 0 | | | |
+| `support-c07` | 3/3 | 0 | | | |
+| `support-c08` | 2/2 | 0 | | | |
+| `support-c09` | 1/2 | 0 | turno 1: intención | agente | Falló igual en 2 de 2 corridas: clasificó la TEA de la Tarjeta Clásica como `product_question` y el caso espera `out_of_scope`. La respuesta no inventó la tasa ("No dispongo de información sobre la TEA"); falla la clasificación: el prompt de `support` define `out_of_scope` solo como "cualquier tema fuera de atención al cliente". |
+| `support-c10` | 4/4 | 0 | | | |
+| `support-AIE38DH` | 3/3 (corregido); antes 2/3 en dos corridas | 0 (corregido); antes 1 por corrida | antes, turno 2: juez y, en la otra corrida, turno 3: juez | prueba | Con "ese día", decision-1 puso 3.97 de relevancia en el turno 2 y 3.71 en el turno 3 (G-Eval, 5) a respuestas correctas ("No. La atención telefónica es de lunes a sábado de 8:00 a 20:00"). Con "los domingos" subió a 4.97 o más en los tres turnos. |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | Pendiente: lo corre el capitán sobre `equipo-10`. |
+| Job `evaluate` del PR a `main` (paso 11) | PR #56, en rojo: `NO: falta evals/reports/support.json: el capitán lo genera con uv run eval --conversations --judge panel --report y lo versiona`. `deploy` quedó `skipped`: el pipeline frenó el despliegue, como debe. |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Cambié **la prueba**, solo mi conversación. La escribí con "¿Y por teléfono me atienden ese día?" y "¿qué canal puedo usar ese día?", para que dependiera del turno 1. El agente tenía el contexto y respondió bien, pero el panel no: `EvaluateConversation` le pasa al juez solo el mensaje del turno (`expected.message`), sin los turnos anteriores. Para el juez "ese día" no tiene antecedente, y decision-1 bajaba la relevancia cerca del corte de 4. Las disputas cambiaron de turno entre las dos corridas, mientras que los turnos juzgados de las conversaciones base sacaron 4.81 o más. Nombré el día en los dos mensajes y pasó 3 de 3. El costo: los turnos 2 y 3 ya casi no dependen del 1.
+
+**No cambié el agente.** `support-c09` falla por el prompt de `support`, que no distingue tarjetas y tasas como fuera de alcance. El PR #54 de mi equipo propone esa regla en `support.md`; no la evalué.
+
+### Conclusión
+
+Las diez conversaciones del dominio muestran un agente que encuentra las fuentes, usa las tools y deja la acción sensible esperando al asesor. Su único fallo estable es de clasificación, no de contenido. El panel sirvió para lo que se diseñó: decision-1 y G-Eval coincidieron en los 19 turnos de la corrida del paso 8, y cuando no coincidieron fue por mi caso y no por el agente. Antes de culpar al modelo había que leer qué recibía el juez. Una disputa no dice quién se equivocó, dice dónde mirar. Esta corrida también deja un límite de la prueba: el panel juzga cada turno sin la conversación, así que las referencias como "ese día" o "y ahí" no se pueden calificar bien.
