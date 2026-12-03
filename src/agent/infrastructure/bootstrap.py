@@ -6,26 +6,41 @@ Arranque: uv run uvicorn agent.infrastructure.bootstrap:create_app --factory --r
 import logging
 from urllib.parse import urlparse
 
+from azure.cosmos import CosmosClient
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
+from azure.monitor.opentelemetry import configure_azure_monitor
 from fastapi import FastAPI
 
 from agent.application.chat_service import ChatService
 from agent.domain.errors import AgentError
-from agent.domain.ports import Embedder, Judge, KnowledgeBase, Tools
+from agent.domain.ports import AgentRuntime, ConversationStore, Embedder, Judge, KnowledgeBase, Tools
 from agent.infrastructure.api.routes import agent_error_handler, build_router
-from agent.infrastructure.config.settings import FoundrySettings, JudgeKind, KnowledgeBaseKind, McpSettings, Settings
+from agent.infrastructure.config.settings import (
+    AgentRuntimeKind,
+    CosmosSettings,
+    FoundrySettings,
+    JudgeKind,
+    KnowledgeBaseKind,
+    McpSettings,
+    Settings,
+)
 from agent.infrastructure.evaluation.decision_judge import DecisionJudge
 from agent.infrastructure.evaluation.geval_judge import GEvalJudge
+from agent.infrastructure.evaluation.panel_judge import PanelJudge
+from agent.infrastructure.llm.agent_framework_runtime import AgentFrameworkRuntime
 from agent.infrastructure.llm.credentials import build_credential
 from agent.infrastructure.llm.foundry_chat_model import FoundryChatModel
 from agent.infrastructure.llm.foundry_embedder import FoundryEmbedder
 from agent.infrastructure.mcp.mcp_tools import McpTools
+from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
 from agent.infrastructure.persistence.in_memory_store import InMemoryConversationStore
 from agent.infrastructure.prompts.loader import load_prompt
 from agent.infrastructure.search.azure_search_knowledge_base import AzureSearchKnowledgeBase
 from agent.infrastructure.search.qdrant_knowledge_base import QdrantKnowledgeBase
+from agent.infrastructure.skills.loader import load_skill
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+logging.getLogger("azure").setLevel(logging.WARNING)  # el SDK registra cada petición HTTP con sus headers en INFO
 log = logging.getLogger(__name__)
 
 
@@ -97,6 +112,34 @@ def build_tools(mcp: McpSettings, domain: str) -> Tools | None:
     return tools
 
 
+def build_store(cosmos: CosmosSettings) -> ConversationStore:
+    """Dónde vive el historial. Con COSMOS_ENDPOINT, en el contenedor del equipo (sobrevive a reinicios y despliegues); si no, en memoria."""
+    if not cosmos.endpoint:
+        log.info("Conversation store: memoria (se pierde al reiniciar)")
+        return InMemoryConversationStore()
+    if not (cosmos.database and cosmos.container):
+        raise RuntimeError("COSMOS_ENDPOINT requiere COSMOS_DATABASE y COSMOS_CONTAINER en .env.")
+    # sin claves: la cuenta solo acepta Entra ID (az login en local, Managed Identity desplegado)
+    client = CosmosClient(cosmos.endpoint, credential=DefaultAzureCredential())
+    container = client.get_database_client(cosmos.database).get_container_client(cosmos.container)
+    log.info("Conversation store: Cosmos DB %s/%s", cosmos.database, cosmos.container)
+    return CosmosConversationStore(container)
+
+
+def configure_telemetry(settings: Settings) -> bool:
+    """S10: trazas y logs del agente al App Insights del equipo. Va antes de crear la app: así se instrumenta FastAPI."""
+    if not settings.applicationinsights_connection_string:
+        log.info("Telemetría: apagada (sin APPLICATIONINSIGHTS_CONNECTION_STRING)")
+        return False
+    configure_azure_monitor(
+        connection_string=settings.applicationinsights_connection_string,
+        credential=DefaultAzureCredential(),  # la identidad del equipo tiene Monitoring Metrics Publisher: sin la llave
+        logger_name="agent",  # solo los logs del agente (la trayectoria de cada turno), no los de cada librería
+    )
+    log.info("Telemetría: App Insights del equipo")
+    return True
+
+
 def _mcp_hint(mcp: McpSettings) -> str:
     """Qué revisar cuando el MCP no responde. El cliente MCP no expone el código HTTP: se deduce de la configuración."""
     if urlparse(mcp.url).hostname in ("127.0.0.1", "localhost"):
@@ -115,6 +158,24 @@ def build_judge(settings: Settings, kind: JudgeKind | None = None) -> Judge:
             _require_endpoint(foundry)
             credential = build_credential(foundry.auth_provider, foundry.api_key)
             return DecisionJudge(foundry.endpoint, credential, foundry.decision_deployment, foundry.timeout_s)
+        case JudgeKind.PANEL:  # S11: los mismos dos jueces de S5, cada uno armado por su propia rama
+            return PanelJudge(build_judge(settings, JudgeKind.AZURE_EVALUATION), build_judge(settings, JudgeKind.LOCAL))
+
+
+def build_runtime(settings: Settings) -> AgentRuntime | None:
+    """Quién conduce el turno, según AGENT_RUNTIME. None: el ciclo ReAct propio, que ChatService arma sobre el modelo."""
+    log.info("Agent runtime: %s", settings.agent_runtime)
+    if settings.agent_runtime is AgentRuntimeKind.REACT:
+        return None
+    foundry = settings.foundry
+    _require_endpoint(foundry)
+    return AgentFrameworkRuntime(
+        endpoint=foundry.endpoint,
+        credential=build_credential(foundry.auth_provider, foundry.api_key),
+        deployment=foundry.deployment,
+        timeout_s=foundry.timeout_s,
+        max_retries=foundry.max_retries,
+    )
 
 
 def build_chat_service(
@@ -131,11 +192,13 @@ def build_chat_service(
         rewriter=model,  # el mismo modelo de chat reescribe las preguntas de seguimiento
         embedder=embedder or build_embedder(settings.foundry),
         knowledge_base=knowledge_base or build_ready_knowledge_base(settings),
-        store=InMemoryConversationStore(),
+        store=InMemoryConversationStore() if chat_model else build_store(settings.cosmos),  # tests: nunca Cosmos
         system_prompt=load_prompt(settings.domain),
         max_turns=settings.max_turns,
         top_k=settings.search.top_k,
         tools=tools or build_tools(settings.mcp, settings.domain),
+        skill=load_skill(settings.domain),
+        runtime=None if chat_model else build_runtime(settings),  # con un modelo inyectado (tests), siempre ReAct
     )
 
 
@@ -147,6 +210,8 @@ def create_app(
     tools: Tools | None = None,
 ) -> FastAPI:
     settings = settings or Settings()
+    if chat_model is None:  # tests: nunca telemetría
+        configure_telemetry(settings)
     chat_service = build_chat_service(settings, chat_model, embedder, knowledge_base, tools)
     app = FastAPI(title=f"agent-{settings.domain}")
     app.include_router(build_router(chat_service))

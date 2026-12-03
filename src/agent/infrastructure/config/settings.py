@@ -21,6 +21,12 @@ class KnowledgeBaseKind(StrEnum):
 class JudgeKind(StrEnum):
     LOCAL = "local"  # G-Eval con un modelo generativo de Foundry
     AZURE_EVALUATION = "azure_evaluation"  # decision-1
+    PANEL = "panel"  # S11: decision-1 y G-Eval, consenso: si no coinciden, el turno queda en disputa
+
+
+class AgentRuntimeKind(StrEnum):
+    REACT = "react"  # el ciclo ReAct propio de S6, sobre FoundryChatModel
+    AGENT_FRAMEWORK = "agent_framework"  # S7: Microsoft Agent Framework conduce el turno
 
 
 class _EnvSettings(BaseSettings):
@@ -76,13 +82,27 @@ class McpSettings(_EnvSettings):
     scope: str = ""  # vacío con el mock; el compartido pide un token de Entra: api://<app del MCP>/.default
 
 
+class CosmosSettings(_EnvSettings):
+    """Variables COSMOS_*: historial de las sesiones. Sin COSMOS_ENDPOINT, en memoria (se pierde al reiniciar)."""
+
+    model_config = SettingsConfigDict(env_prefix="COSMOS_")
+
+    endpoint: str = ""  # https://<cuenta>.documents.azure.com:443/
+    database: str = ""  # workshop
+    container: str = ""  # team-NN
+
+
 class Settings(_EnvSettings):
     # cada tema agrega su bloque: T2 ingest y search, T3 mcp, T4 cosmos y otel
     domain: str = "fraud"
     max_turns: int = Field(10, ge=1)
     knowledge_base: KnowledgeBaseKind = KnowledgeBaseKind.LOCAL
     judge: JudgeKind = JudgeKind.LOCAL
+    agent_runtime: AgentRuntimeKind = AgentRuntimeKind.REACT
+    # S10: el App Insights del equipo (Terraform la pone en la Container App). Vacía: sin telemetría
+    applicationinsights_connection_string: str = ""
     foundry: FoundrySettings = Field(default_factory=FoundrySettings)
     ingest: IngestSettings = Field(default_factory=IngestSettings)
     search: SearchSettings = Field(default_factory=SearchSettings)
     mcp: McpSettings = Field(default_factory=McpSettings)
+    cosmos: CosmosSettings = Field(default_factory=CosmosSettings)

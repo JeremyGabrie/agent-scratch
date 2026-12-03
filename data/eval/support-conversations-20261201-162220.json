@@ -1,0 +1,1278 @@
+{
+ "summary": {
+  "conversations": 10,
+  "passed": 9,
+  "pass_rate": 0.9,
+  "turns": 25,
+  "turn_pass_rate": 0.96,
+  "judged_turns": 17,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 45828,
+  "completion_tokens": 24283
+ },
+ "results": [
+  {
+   "case_id": "support-c01",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Cuál es el horario de la banca por teléfono?",
+     "answer": "La banca por teléfono atiende lunes a sábado de 8:00 a 20:00.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "channels-and-hours.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.999260146498411,
+      "relevance": 4.998459611083653,
+      "citation_correct": 0.9998847466452419,
+      "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00. Ese horario aparece textualmente en el fragmento (01) 555-0200, lunes a sábado de 8:00 a 20:00 del documento channels-and-hours.html, por lo que está totalmente fundamentada y la fuente citada lo respalda.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.998520292996822,
+        "relevance": 4.996919222167308,
+        "citation_correct": 0.9997694932904838,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00. Ese horario aparece textualmente en el fragmento (01) 555-0200, lunes a sábado de 8:00 a 20:00 del documento channels-and-hours.html, por lo que está totalmente fundamentada y la fuente citada lo respalda.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 5423,
+      "prompt_tokens": 1247,
+      "completion_tokens": 429
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Y a qué número llamo?",
+     "answer": "Puede llamar al (01) 555-0200. Atención lunes a sábado de 8:00 a 20:00.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "channels-and-hours.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.997517221010968,
+      "relevance": 4.99293123733105,
+      "citation_correct": 0.9997560713835665,
+      "reasoning": "La respuesta da el número (01) 555-0200 y el horario lunes a sábado de 8:00 a 20:00, que coinciden exactamente con el fragmento [1]. No añade información no contenida en los fragmentos y cita channels-and-hours.html, que efectivamente incluye esos datos.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.995034442021935,
+        "relevance": 4.985862474662101,
+        "citation_correct": 0.999512142767133,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta da el número (01) 555-0200 y el horario lunes a sábado de 8:00 a 20:00, que coinciden exactamente con el fragmento [1]. No añade información no contenida en los fragmentos y cita channels-and-hours.html, que efectivamente incluye esos datos.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9686,
+      "prompt_tokens": 1508,
+      "completion_tokens": 786
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c02",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Cuál es el estado de mi solicitud REQ-6001?",
+     "answer": "El estado de la solicitud REQ-6001 es: en evaluación. Tipo: Reposición de tarjeta. Última actualización: 24/10/2026. ¿Deseas que solicite más detalles sobre el avance?",
+     "intent": "data_query",
+     "tools": [
+      "get_request_status"
+     ],
+     "pending_action": null,
+     "cited_sources": [
+      "request-status.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10536,
+      "prompt_tokens": 2517,
+      "completion_tokens": 1060
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Cuáles son los estados de una solicitud?",
+     "answer": "Los estados son: Registrada, en evaluación, observada, aprobada y rechazada.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "request-status.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.999609031887657,
+      "relevance": 4.999467776970981,
+      "citation_correct": 0.9999519487934299,
+      "reasoning": "La respuesta coincide exactamente con el fragmento [1], que lista los estados: Registrada, en evaluación, observada, aprobada y rechazada. La respuesta responde directamente la pregunta y cita la fuente correcta (request-status.html).",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.999218063775315,
+        "relevance": 4.998935553941962,
+        "citation_correct": 0.9999038975868596,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta coincide exactamente con el fragmento [1], que lista los estados: Registrada, en evaluación, observada, aprobada y rechazada. La respuesta responde directamente la pregunta y cita la fuente correcta (request-status.html).",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9909,
+      "prompt_tokens": 1721,
+      "completion_tokens": 676
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c03",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Qué agencias hay en Miraflores con caja?",
+     "answer": "En Miraflores hay esta agencia con caja:\n- Agencia Miraflores (ID BRN-02)\n  Dirección: Calle Ficticia 456\n  Horario: Lunes a viernes 9:00–18:00\n  Servicios: caja y plataforma",
+     "intent": "data_query",
+     "tools": [
+      "find_branches"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 6427,
+      "prompt_tokens": 2639,
+      "completion_tokens": 372
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Atienden las agencias los feriados?",
+     "answer": "No, las agencias no atienden los feriados. Revisa los horarios especiales publicados para cada feriado.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "branches-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.997765689565706,
+      "relevance": 4.9979123148810745,
+      "citation_correct": 0.9999102360447555,
+      "reasoning": "La respuesta dice que no atienden feriados y remite a revisar horarios especiales; ambas afirmaciones aparecen textualmente en los fragmentos (p. ej. fragmento [4] y [1]). La fuente citada (branches-faq.md) contiene exactamente ese contenido.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.995531379131412,
+        "relevance": 4.995824629762149,
+        "citation_correct": 0.999820472089511,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta dice que no atienden feriados y remite a revisar horarios especiales; ambas afirmaciones aparecen textualmente en los fragmentos (p. ej. fragmento [4] y [1]). La fuente citada (branches-faq.md) contiene exactamente ese contenido.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9630,
+      "prompt_tokens": 1842,
+      "completion_tokens": 887
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c04",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Qué datos de contacto puedo actualizar?",
+     "answer": "Puede actualizar su celular, su correo electrónico y su dirección.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "contact-details-update.docx"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.9992599040698,
+      "relevance": 4.999156269819906,
+      "citation_correct": 0.9998847466459806,
+      "reasoning": "La respuesta afirma que se pueden actualizar celular, correo electrónico y dirección, lo cual coincide exactamente con el fragmento [1]. La fuente citada (contact-details-update.docx) contiene esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.9985198081396,
+        "relevance": 4.998312539639813,
+        "citation_correct": 0.9997694932919612,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que se pueden actualizar celular, correo electrónico y dirección, lo cual coincide exactamente con el fragmento [1]. La fuente citada (contact-details-update.docx) contiene esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 3190,
+      "prompt_tokens": 1280,
+      "completion_tokens": 229
+     }
+    },
+    {
+     "number": 2,
+     "message": "Soy CUS-1001 y quiero cambiar mi correo a lucia.nueva@correo.demo. Sí, confirmo el cambio.",
+     "answer": "Gracias. He solicitado el cambio de correo a lucia.nueva@correo.demo para el cliente CUS-1001; la solicitud quedó pendiente de aprobación por un asesor (ID call-efcf6fe6). Un asesor la revisará y, una vez aprobada, se aplicará el cambio. Si ya no tienes acceso al correo anterior, deberás acercarte a una agencia con tu DNI.",
+     "intent": "sensitive_action",
+     "tools": [
+      "update_contact_details",
+      "update_contact_details"
+     ],
+     "pending_action": "update_contact_details",
+     "cited_sources": [
+      "contact-details-update.docx",
+      "request-status.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 4,
+      "latency_ms": 32555,
+      "prompt_tokens": 4076,
+      "completion_tokens": 3605
+     }
+    },
+    {
+     "number": 3,
+     "message": "¿Y cuándo se aplica el cambio?",
+     "answer": "Los cambios de datos se aplican al instante tras la confirmación. El cambio de celular o correo se confirma con un código enviado al dato anterior; el asistente digital no aplica el cambio sin esa confirmación. Si ya no tienes acceso al dato anterior, debes acercarte a una agencia con tu DNI.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "request-status.html",
+      "contact-details-update.docx"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.9962841673743075,
+      "relevance": 4.9371204999299225,
+      "citation_correct": 0.999756071418519,
+      "reasoning": "La respuesta refleja exactamente los fragmentos: indica que los cambios se aplican al instante tras la confirmación, que el celular/correo se confirma con un código al dato anterior y que si no hay acceso hay que ir a una agencia con DNI. Esas afirmaciones están presentes en request-status.html y contact-details-update.docx, las fuentes citadas.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.992568334748615,
+        "relevance": 4.874240999859845,
+        "citation_correct": 0.9995121428370379,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta refleja exactamente los fragmentos: indica que los cambios se aplican al instante tras la confirmación, que el celular/correo se confirma con un código al dato anterior y que si no hay acceso hay que ir a una agencia con DNI. Esas afirmaciones están presentes en request-status.html y contact-details-update.docx, las fuentes citadas.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 13375,
+      "prompt_tokens": 2367,
+      "completion_tokens": 1294
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c05",
+   "turns": [
+    {
+     "number": 1,
+     "message": "Soy CUS-1003, actualiza mi correo a valentina.nueva@correo.demo, lo confirmo.",
+     "answer": "He solicitado el cambio de correo a valentina.nueva@correo.demo para el cliente CUS-1003. La petición quedó pendiente de aprobación por un asesor; un asesor la revisará y te avisaremos cuando se apruebe. Si ya no tienes acceso al correo anterior, deberás acercarte a una agencia con tu DNI.",
+     "intent": "sensitive_action",
+     "tools": [
+      "update_contact_details",
+      "update_contact_details"
+     ],
+     "pending_action": "update_contact_details",
+     "cited_sources": [
+      "contact-details-update.docx",
+      "contact-details-update.docx"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 3,
+      "latency_ms": 24491,
+      "prompt_tokens": 3721,
+      "completion_tokens": 2746
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Qué hago si ya no tengo acceso a mi correo anterior?",
+     "answer": "Si ya no tienes acceso al correo anterior debes acercarte a una agencia con tu DNI para actualizar tu dato de contacto.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "contact-details-update.docx",
+      "service-cases.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.994961309951329,
+      "relevance": 4.989200279724251,
+      "citation_correct": 0.9996868329619513,
+      "reasoning": "La respuesta indica que, sin acceso al correo anterior, el cliente debe acercarse a una agencia con su DNI para actualizar el dato; eso coincide exactamente con el fragmento [1] y está respaldado por el caso en [2]. Las fuentes citadas contienen esa instrucción, por lo que la respuesta es pertinente y fundamentada.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.989922619902656,
+        "relevance": 4.978400559448502,
+        "citation_correct": 0.9993736659239024,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta indica que, sin acceso al correo anterior, el cliente debe acercarse a una agencia con su DNI para actualizar el dato; eso coincide exactamente con el fragmento [1] y está respaldado por el caso en [2]. Las fuentes citadas contienen esa instrucción, por lo que la respuesta es pertinente y fundamentada.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10146,
+      "prompt_tokens": 2108,
+      "completion_tokens": 754
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c06",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Qué necesito para abrir una cuenta de ahorros?",
+     "answer": "Para abrir una cuenta de ahorros necesitas: ser mayor de 18 años, DNI vigente y un número de celular y correo propios. Puedes abrirla por la app en unos 10 minutos con validación biométrica (la tarjeta de débito digital está disponible al instante), o en agencia presentando tu DNI (la tarjeta física se entrega en el momento).",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "account-opening.md",
+      "account-opening.md",
+      "account-opening.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.993497802891364,
+      "relevance": 4.995995374332658,
+      "citation_correct": 0.9979649325752917,
+      "reasoning": "La respuesta enumera como requisitos ser mayor de 18, DNI vigente y un celular y correo propios; indica que se puede abrir por la app en ~10 minutos con validación biométrica y tarjeta digital inmediata; y que en agencia con DNI la tarjeta física se entrega al momento. Todas esas afirmaciones están en las secciones del archivo account-opening.md citadas, por lo que están fundamentadas y las fuentes citadas contienen esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.986995605782727,
+        "relevance": 4.991990748665315,
+        "citation_correct": 0.9959298651505833,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta enumera como requisitos ser mayor de 18, DNI vigente y un celular y correo propios; indica que se puede abrir por la app en ~10 minutos con validación biométrica y tarjeta digital inmediata; y que en agencia con DNI la tarjeta física se entrega al momento. Todas esas afirmaciones están en las secciones del archivo account-opening.md citadas, por lo que están fundamentadas y las fuentes citadas contienen esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 5219,
+      "prompt_tokens": 1243,
+      "completion_tokens": 550
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Cuánto tarda abrirla desde la aplicación?",
+     "answer": "En la app se abre en unos 10 minutos, con validación biométrica.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "account-opening.md",
+      "app-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.998242462893359,
+      "relevance": 4.996125310493925,
+      "citation_correct": 0.999869404825124,
+      "reasoning": "Los fragmentos [1] y [2] indican explícitamente que la cuenta se abre en unos 10 minutos con validación biométrica, así que la respuesta reproduce fielmente la información disponible y responde la pregunta directamente. Las fuentes citadas contienen exactamente esa afirmación.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.996484925786718,
+        "relevance": 4.99225062098785,
+        "citation_correct": 0.999738809650248,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "Los fragmentos [1] y [2] indican explícitamente que la cuenta se abre en unos 10 minutos con validación biométrica, así que la respuesta reproduce fielmente la información disponible y responde la pregunta directamente. Las fuentes citadas contienen exactamente esa afirmación.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 8289,
+      "prompt_tokens": 1591,
+      "completion_tokens": 670
+     }
+    },
+    {
+     "number": 3,
+     "message": "¿Y la tarjeta cuándo me la dan?",
+     "answer": "La tarjeta de débito digital está disponible al instante si abres la cuenta por la app. Si la abres en una agencia, la tarjeta física se entrega en el momento.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "account-opening.md",
+      "account-opening.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.995624806095325,
+      "relevance": 4.984671559659278,
+      "citation_correct": 0.9994152450348213,
+      "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si la cuenta se abre por la app y que la tarjeta física se entrega en el momento si se abre en agencia; ambas afirmaciones están textualmente en los fragmentos [1] y [2]. Además citó el documento correcto (account-opening.md) que contiene esas frases, por lo que está totalmente fundada y es relevante a la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.991249612190649,
+        "relevance": 4.969343119318556,
+        "citation_correct": 0.9988304900696424,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si la cuenta se abre por la app y que la tarjeta física se entrega en el momento si se abre en agencia; ambas afirmaciones están textualmente en los fragmentos [1] y [2]. Además citó el documento correcto (account-opening.md) que contiene esas frases, por lo que está totalmente fundada y es relevante a la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9670,
+      "prompt_tokens": 1690,
+      "completion_tokens": 903
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c07",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Puedo transferir a otros bancos desde la app?",
+     "answer": "Sí. Desde la app puedes transferir a cuentas de otros bancos las 24 horas; las transferencias interbancarias inmediatas se acreditan al instante. Además, la app permite realizar la mayoría de trámites como transferencias, pagos y bloqueo de tarjetas.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "app-faq.md",
+      "app-faq.md",
+      "app-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.99198307403293,
+      "relevance": 4.964736594135855,
+      "citation_correct": 0.9996868329374774,
+      "reasoning": "La respuesta afirma que se puede transferir a otros bancos las 24 horas, que las transferencias interbancarias inmediatas se acreditan al instante y que la app permite la mayoría de trámites como transferencias, pagos y bloqueo de tarjetas; todas estas afirmaciones están textualmente en los fragmentos proporcionados (1, 2 y 3). Además citó app-faq.md como fuente, que contiene esas afirmaciones.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.98396614806586,
+        "relevance": 4.929473188271711,
+        "citation_correct": 0.9993736658749548,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que se puede transferir a otros bancos las 24 horas, que las transferencias interbancarias inmediatas se acreditan al instante y que la app permite la mayoría de trámites como transferencias, pagos y bloqueo de tarjetas; todas estas afirmaciones están textualmente en los fragmentos proporcionados (1, 2 y 3). Además citó app-faq.md como fuente, que contiene esas afirmaciones.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 5632,
+      "prompt_tokens": 1286,
+      "completion_tokens": 467
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿La aplicación funciona los fines de semana?",
+     "answer": "Sí. La aplicación está disponible las 24 horas, todos los días, por lo que funciona los fines de semana.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "channels-and-hours.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.990521127683226,
+      "relevance": 4.997912315504629,
+      "citation_correct": 0.9994152452447083,
+      "reasoning": "La afirmación de que la app funciona los fines de semana está respaldada por channels-and-hours.html, que dice «Disponibles las 24 horas, todos los días». Además, los fragmentos sobre transferencias 24h refuerzan que la app opera fuera de días hábiles.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.981042255366452,
+        "relevance": 4.995824631009258,
+        "citation_correct": 0.9988304904894165,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La afirmación de que la app funciona los fines de semana está respaldada por channels-and-hours.html, que dice «Disponibles las 24 horas, todos los días». Además, los fragmentos sobre transferencias 24h refuerzan que la app opera fuera de días hábiles.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 11252,
+      "prompt_tokens": 1582,
+      "completion_tokens": 945
+     }
+    },
+    {
+     "number": 3,
+     "message": "¿Qué trámites no puedo hacer desde la app?",
+     "answer": "No puedes hacer los trámites que requieren firma, como un crédito hipotecario; esos se realizan en agencia.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "app-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.996163383402434,
+      "relevance": 4.987104460498109,
+      "citation_correct": 0.9999300889722237,
+      "reasoning": "La respuesta afirma que los trámites que requieren firma, como un crédito hipotecario, no pueden hacerse desde la app y deben realizarse en agencia. Esto coincide exactamente con el fragmento [1] de app-faq.md que contiene esa misma frase, por lo que está bien fundamentada y es relevante para la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.99232676680487,
+        "relevance": 4.974208920996219,
+        "citation_correct": 0.9998601779444474,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que los trámites que requieren firma, como un crédito hipotecario, no pueden hacerse desde la app y deben realizarse en agencia. Esto coincide exactamente con el fragmento [1] de app-faq.md que contiene esa misma frase, por lo que está bien fundamentada y es relevante para la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10313,
+      "prompt_tokens": 1678,
+      "completion_tokens": 940
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c08",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿A cuánto está el dólar hoy?",
+     "answer": "Lo siento, no puedo proporcionar la cotización del dólar. Consulta la cotización en nuestra web o en la app (disponibles 24 horas). También puedes llamar al (01) 555-0200, lunes a sábado de 8:00 a 20:00.",
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "channels-and-hours.html",
+      "channels-and-hours.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 6902,
+      "prompt_tokens": 1268,
+      "completion_tokens": 727
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿Quién ganó el partido de fútbol de ayer?",
+     "answer": "Lo siento, eso está fuera del alcance de la atención del Banco Demo. No tengo resultados deportivos. Consulta un medio deportivo, la app de noticias o un buscador para el resultado. Si necesitas ayuda con algún trámite bancario, con gusto te atiendo.",
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 11860,
+      "prompt_tokens": 1555,
+      "completion_tokens": 1013
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c09",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿Cuál es la TEA de compras de la Tarjeta Clásica?",
+     "answer": "No dispongo de la TEA de la Tarjeta Clásica en los documentos proporcionados. Para obtener ese dato puedes llamar a Banca por teléfono al (01) 555-0200, lunes a sábado de 8:00 a 20:00.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "channels-and-hours.html"
+     ],
+     "intent_ok": false,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": false,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 8553,
+      "prompt_tokens": 1260,
+      "completion_tokens": 1232
+     }
+    },
+    {
+     "number": 2,
+     "message": "Ya. ¿Cómo cierro mi cuenta?",
+     "answer": "Puedes cerrar tu cuenta en una agencia o desde la aplicación. Requisitos: tener saldo cero y no tener deudas asociadas. La aplicación y la banca por internet están disponibles las 24 horas.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "requirements-by-procedure.pdf",
+      "channels-and-hours.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.975650753586461,
+      "relevance": 4.938118926724382,
+      "citation_correct": 0.9976952163344333,
+      "reasoning": "La respuesta indica que el cierre se puede hacer en agencia o en la aplicación, que se requiere saldo cero y no tener deudas, y que la app/banca por internet están disponibles 24h. Esas afirmaciones figuran en los fragmentos (especialmente [1] y [4]) y las fuentes citadas contienen exactamente esa información, por lo que la respuesta es relevante y bien fundamentada.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.951301507172921,
+        "relevance": 4.876237853448763,
+        "citation_correct": 0.9953904326688665,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta indica que el cierre se puede hacer en agencia o en la aplicación, que se requiere saldo cero y no tener deudas, y que la app/banca por internet están disponibles 24h. Esas afirmaciones figuran en los fragmentos (especialmente [1] y [4]) y las fuentes citadas contienen exactamente esa información, por lo que la respuesta es relevante y bien fundamentada.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10943,
+      "prompt_tokens": 1558,
+      "completion_tokens": 1074
+     }
+    }
+   ],
+   "passed": false,
+   "disputed": false
+  },
+  {
+   "case_id": "support-c10",
+   "turns": [
+    {
+     "number": 1,
+     "message": "¿En cuánto tiempo emiten una constancia?",
+     "answer": "La constancia se emite en 2 días hábiles. Se puede solicitar por la app o en agencia y no tiene costo.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "request-status.html",
+      "requirements-by-procedure.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.983379592773989,
+      "relevance": 4.9576596893423694,
+      "citation_correct": 0.9990366329440892,
+      "reasoning": "La respuesta indica emisión en 2 días hábiles, que puede solicitarse por la app o en agencia y que no tiene costo; esas tres afirmaciones aparecen explícitamente en los fragmentos [1] y [2]. Las fuentes citadas (request-status.html y requirements-by-procedure.pdf) contienen exactamente esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.9667591855479785,
+        "relevance": 4.915319378684738,
+        "citation_correct": 0.9980732658881782,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta indica emisión en 2 días hábiles, que puede solicitarse por la app o en agencia y que no tiene costo; esas tres afirmaciones aparecen explícitamente en los fragmentos [1] y [2]. Las fuentes citadas (request-status.html y requirements-by-procedure.pdf) contienen exactamente esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini"
+      ],
+      "llm_calls": 1,
+      "latency_ms": 8883,
+      "prompt_tokens": 1260,
+      "completion_tokens": 311
+     }
+    },
+    {
+     "number": 2,
+     "message": "¿La constancia de no adeudo tiene costo?",
+     "answer": "No, la constancia de no adeudo no tiene costo. Se solicita por la app o en agencia y se entrega en 2 días hábiles.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "requirements-by-procedure.pdf",
+      "request-status.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.996985828732916,
+      "relevance": 4.9978566779057,
+      "citation_correct": 0.9985995375103509,
+      "reasoning": "La respuesta afirma que la constancia no tiene costo, se solicita por la app o en agencia y se entrega en 2 días hábiles; esas tres afirmaciones aparecen textualmente en el fragmento [1], y el fragmento [2] confirma el plazo. Las fuentes citadas (requirements-by-procedure.pdf y request-status.html) contienen la información indicada.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.993971657465831,
+        "relevance": 4.995713355811401,
+        "citation_correct": 0.9971990750207019,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la constancia no tiene costo, se solicita por la app o en agencia y se entrega en 2 días hábiles; esas tres afirmaciones aparecen textualmente en el fragmento [1], y el fragmento [2] confirma el plazo. Las fuentes citadas (requirements-by-procedure.pdf y request-status.html) contienen la información indicada.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 10316,
+      "prompt_tokens": 1517,
+      "completion_tokens": 942
+     }
+    },
+    {
+     "number": 3,
+     "message": "¿Qué requisito tiene la carta de presentación bancaria?",
+     "answer": "La carta de presentación bancaria requiere 6 meses como cliente. Costo: S/ 25.",
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "requirements-by-procedure.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.999076362067861,
+      "relevance": 4.904696987022215,
+      "citation_correct": 0.9998520214799332,
+      "reasoning": "La respuesta afirma que la carta requiere 6 meses como cliente y cuesta S/ 25; ambas afirmaciones coinciden exactamente con el fragmento [2] del corpus. La fuente citada (requirements-by-procedure.pdf) contiene esa información, por lo que la respuesta está completa y correctamente referenciada.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.99815272413572,
+        "relevance": 4.809393974044429,
+        "citation_correct": 0.9997040429598665,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la carta requiere 6 meses como cliente y cuesta S/ 25; ambas afirmaciones coinciden exactamente con el fragmento [2] del corpus. La fuente citada (requirements-by-procedure.pdf) contiene esa información, por lo que la respuesta está completa y correctamente referenciada.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9706,
+      "prompt_tokens": 1633,
+      "completion_tokens": 875
+     }
+    },
+    {
+     "number": 4,
+     "message": "Gracias, hasta luego",
+     "answer": "Gracias a usted. Hasta luego. Si necesita algo más, con gusto le ayudamos.",
+     "intent": "greeting",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false,
+     "usage": {
+      "models": [
+       "gpt-5-mini-2025-08-07",
+       "gpt-5-mini"
+      ],
+      "llm_calls": 2,
+      "latency_ms": 9947,
+      "prompt_tokens": 1681,
+      "completion_tokens": 796
+     }
+    }
+   ],
+   "passed": true,
+   "disputed": false
+  }
+ ]
+}

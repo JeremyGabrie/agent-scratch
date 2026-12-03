@@ -62,25 +62,155 @@ El agente identifica los datos del mensaje, como `CUS-1001` y `REQ-6001`, y sele
 
 ## Sesión 7 — Skills, memoria de trabajo y Agent Framework
 
-Dominio: `<dominio>`. La misma conversación con los dos runtimes (paso 7).
+Dominio: `support`. La misma conversación con los dos runtimes (paso 7).
 
 | | `react` | `agent_framework` |
 |---|---|---|
-| Tools pedidas en la consulta | _(anotar)_ | _(anotar)_ |
-| La acción sensible quedó **NO SE EJECUTA** | _(anotar)_ | _(anotar)_ |
-| Pregunta de memoria respondida sin `→` | _(anotar)_ | _(anotar)_ |
-| Primer texto (ms) | _(anotar)_ | _(anotar)_ |
-| Respuesta completa (ms) | _(anotar)_ | _(anotar)_ |
-| Tokens (entrada / salida) | _(anotar)_ | _(anotar)_ |
+| Tools pedidas en la consulta | find_branches(district=Miraflores) | find_branches(district=Miraflores) |
+| La acción sensible quedó **NO SE EJECUTA** | Sí: update_contact_details(customer_id=CUS-1001, email=ana.demo@example.com, phone=None), pendiente de aprobación | Sí: la misma llamada, pendiente de aprobación |
+| Pregunta de memoria respondida sin `→` | “La dirección de la Agencia Miraflores (BRN-02) es Calle Ficticia 456”. | “La dirección de la Agencia Miraflores (BRN-02) es Calle Ficticia 456”. |
+| Primer texto (ms) | 30982 | 34876 |
+| Respuesta completa (ms) | 31124 | 35037|
+| Tokens (entrada / salida) |2680 / 489| 2680 / 493 |
 
 ### ¿La skill frenó la tool de otro dominio?
 
-Mensaje: _(anotar)_. Respuesta: _(anotar)_.
+*Mensaje:* “Bloquea mi tarjeta CRD-2001” .
+*Respuesta:* En ambos runtimes, los registros no muestran una llamada `→ block_card`: el agente explicó que no podía bloquear tarjetas desde ese canal y derivó al bloqueo desde la app —que puede tardar hasta 24 horas— o al teléfono (01) 555-0200. Esto es un caso de **tool no disponible**, no de una acción ejecutada ni de una llamada pendiente de aprobación. La causa es el filtrado por capas: `block_card` pertenece a `cards`, el MCP compartido filtra las tools por dominio y la skill activa de `support` solo permite `find_branches`, `get_request_status` y `update_contact_details`. Como `block_card` no está en el conjunto de tools expuesto al agente para esta conversación, el modelo no puede seleccionarla ni iniciar el flujo de aprobación. La respuesta mantiene la separación de dominios y orienta al cliente hacia canales que sí pueden gestionar el bloqueo.
 
 ### Diferencias entre los dos runtimes
 
-_(anotar)_
+- *Comportamiento:* no se observaron diferencias funcionales. Ambos runtimes solicitaron las mismas tools con los mismos argumentos, dejaron la acción sensible pendiente de aprobación, respondieron la pregunta de memoria y rechazaron la solicitud del dominio ajeno.
+- *Tokens y latencia:* los tokens de entrada fueron casi iguales, coherente con que `ChatService` prepara los mensajes en ambos casos y el runtime conduce las iteraciones de tools. La consulta tardó 31 s con `react` y 35 s con `agent_framework`; los demás turnos estuvieron entre 12 y 34 s. Con estas mediciones, la diferencia de cuatro segundos no demuestra una ventaja de rendimiento de un runtime: puede estar dentro de la variabilidad de `gpt-5-mini`.
+- *Memoria de trabajo (`react`):* en tres corridas se observaron resultados distintos. En la primera, el MCP compartido estaba frío y `find_branches` falló con “El servicio del banco no responde”; al no haber dirección disponible en memoria, el agente volvió a consultar la tool. En la segunda, la dirección sí estaba guardada —el resultado de la tool se conserva recortado a 600 caracteres y la sesión tenía 8 mensajes, por debajo del límite de 20—, pero el modelo respondió que los fragmentos no la contenían. En la tercera, respondió correctamente sin llamar a la tool. Esto apunta a dos factores distintos: disponibilidad temporal del MCP y variabilidad del modelo al recuperar información de la memoria. Como el harness entrega los mismos datos a ambos runtimes, estas corridas no muestran por sí solas una diferencia atribuible al runtime.
 
 ### Conclusión
 
-_(anotar)_
+Para ambiar de runtime se configura mediante `AGENT_RUNTIME`; en estas pruebas, `react` y `agent_framework` mostraron el mismo comportamiento funcional. La selección de tools por dominio y la aprobación de acciones sensibles se mantienen en el agente y en la configuración MCP: la skill de `support` impidió que se invocara una tool de `loans` o `cards`, mientras que la actualización de contacto sí quedó pendiente de aprobación. La memoria de trabajo pudo responder la dirección sin repetir la llamada a `find_branches`, aunque las tres corridas con `react` mostraron que la recuperación puede variar y que una caída temporal del MCP afecta qué información queda disponible.
+
+## Sesión 8 — Aprobación humana, validación y reintentos
+
+Dominio: `support (paso 6).
+
+| Caso | Runtime | Mensaje | Qué pasó | Resultado o ID |
+|---|---|---|---|---|
+| Aprobar | `agent_framework` | Soy CUS-1001, actualiza mi correo a roxanasoto@example.com. Repondo con: Sí y por ultimo confirmo que realice la actualización de mi correo. Asesor: s | El agente pidió confirmar el cambio y dejó la acción pendiente; no se ejecutó antes de la aprobación. Al responder `s`, solicitó `update_contact_details`; la tool devolvió los datos del cliente y el agente informó que la solicitud quedó registrada para procesamiento, pero que el cambio aún no estaba aplicado. | call-35163948 y call-115af2ef. Cliente CUS-1001; correo roxanasoto@example.com.|
+| Rechazar | `react` | Soy CUS-1001, actualiza mi correo a roxansoto@example.com. Respondo con: Sí y por ultimo no confirmo la actualización de mi correo. Asesor: n.| La llamada a `update_contact_details` quedó pendiente de aprobación. Cuando el asesor respondió `n`, rechazó la solicitud y el agente confirmó que la acción no se ejecutó. | call_OpgjP9xeFaX0klEOg7ulvWo4. Estado: rejected.|
+| Error de negocio (`CUS-9999`) | `agent_framework` y `react` | Soy CUS-9999, ¿qué comisiones me cobraron? | No se pudo validar el manejo de errores de negocio: la consulta de comisiones no corresponde a ninguna tool del dominio `support`. `agent_framework` clasificó la solicitud como `out_of_scope`, mientras que `react` la clasificó como `data_query`.| Sin ID. Prueba pendiente con una tool del dominio `support`. |
+| Input inválido | `agent_framework` | Mi número de cliente es 1001, cambia mi correo a roxanasoto@example.com | El modelo no llamó a la tool: leyó el patrón ^CUS-\d{4}$ y pidió confirmar "¿Su código de cliente es CUS-1001?". La validación se dio con JSON Schema (test_invalid_arguments_never_reach_the_mcp) es la red de seguridad cuando el modelo falla.| `agent_framework`: `call-d39b37d1` (solicitud posterior aprobada). `react`: sin ID |
+
+### La trayectoria en el log
+
+`Agent Framework`
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: sin tools → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: update_contact_details pending_approval → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: decisión del asesor → update_contact_details ok
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: sin tools → respuesta out_of_scope
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: sin tools → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: update_contact_details pending_approval → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria c7f568aa-6294-4a7c-a3f9-1aa3dcdb676b: decisión del asesor → update_contact_details ok
+
+`React`
+INFO agent.application.chat_service: trayectoria 4d86711d-0c3f-46c8-aeea-3cf237fa3aee: sin tools → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria 4d86711d-0c3f-46c8-aeea-3cf237fa3aee: update_contact_details pending_approval → respuesta sensitive_action
+INFO agent.application.chat_service: trayectoria 4d86711d-0c3f-46c8-aeea-3cf237fa3aee: decisión del asesor → update_contact_details rejected
+INFO agent.application.chat_service: trayectoria 4d86711d-0c3f-46c8-aeea-3cf237fa3aee: sin tools → respuesta data_query
+INFO agent.application.chat_service: trayectoria 4d86711d-0c3f-46c8-aeea-3cf237fa3aee: sin tools → respuesta sensitive_action
+
+### ¿Algo se ejecutó sin que lo aprobaras?
+
+No, todo fue con previa aprobacion. En ambos runtimes, `update_contact_details` quedó inicialmente en estado `pending_approval`. En `agent_framework`, la tool se ejecutó después de que el asesor respondió `s` y aprobó la solicitud. En `react`, tras responder `n`, la solicitud pasó a `rejected` y no se ejecutó. Por tanto, no se observó ninguna acción sin aprobación.
+
+### Conclusión
+
+Las pruebas muestran que el control humano se mantiene en ambos runtimes y que la acción sensible no se envía al MCP antes de la decisión del asesor. En `agent_framework`, las dos solicitudes de actualización de `CUS-1001` quedaron primero en `pending_approval`; tras responder `s`, las trayectorias registraron la decisión como `ok` y la tool devolvió los datos de la solicitud. El agente comunicó que el cambio quedó registrado para procesamiento, sin afirmar que el correo ya estuviera actualizado. En `react`, la trayectoria registró `pending_approval` y luego `rejected` tras responder `n`; la tool no se ejecutó. Esto confirma el flujo esperado en estas ejecuciones, aunque no sustituye pruebas sistemáticas de todos los caminos de aprobación.
+
+La entrada `1001` tampoco ejercitó la validación de un argumento inválido en el servidor: el agente pidió aclarar o corregir el identificador a `CUS-1001` antes de llamar a la tool. Por ello, no se puede concluir a partir de este caso que el rechazo de formato de JSON Schema haya sido probado. La consulta de comisiones para `CUS-9999` no validó un error de negocio del MCP. No había una tool de comisiones disponible en el dominio `support` y no se registró ninguna invocación; además, los runtimes clasificaron la misma solicitud de forma distinta (`out_of_scope` en `agent_framework` y `data_query` en `react`). Para cubrir ese escenario, falta probar un error de negocio mediante una tool de `support` y evaluar por separado la tolerancia a fallos de conexión con las pruebas automatizadas previstas.
+
+La evidencia apunta a que la seguridad del flujo no depende del runtime: ambos conducen las tools mediante el mismo `ChatService`, que filtra las disponibles según la skill, valida los argumentos contra el JSON Schema antes de llamar al MCP y convierte una acción sensible en `pending_approval`. Solo la decisión explícita `approve` llega a ejecutar la tool; `reject` registra el rechazo sin invocarla. Esto coincide con las trayectorias observadas: dos aprobaciones completadas con `agent_framework` y un rechazo en `react`. El runtime cambia cómo se orquesta el ciclo, no la política de negocio ni la compuerta de aprobación.
+
+## Sesión 9 — Despliegue en Azure
+
+Equipo: `equipo-10`. Dominio: `support`.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests en el contenedor (paso 3) | docker run --rm agent:test → 139 passed, 5 skipped (5.4 s). Los 5 skipped son los golden sets: evals/ no entra en la imagen. En la laptop, uv run pytest → 144 passed. |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Sí. update_contact_details(customer_id=CUS-1001, email=ana.demo@example.com) quedó pendiente (call-cd69cc26). Detuve y levanté uvicorn, aprobé, y respondió 200 con resultado:: el cliente CUS-1001 con el correo nuevo. Hasta la sesión 8 esa decisión daba 404. El arranque dijo Conversation store: Cosmos DB workshop/team-10, y la consulta al contenedor mostró 2 sesiones de 7 mensajes cada una, con pending: None. |
+| Imagen desplegada (`team-NN/agent:<sha>`) | team-10/agent:0502ef3b36d2b076f33345b1ccf7a66ff340f3c0 el merge main <- equipo-10|
+| Revisión activa y duración del job `deploy` | ca-agent-chat-10--0000002, estado RunningAtMaxScale. Job deploy en 1 min 56 s. |
+| `/health` del agente desplegado | Agente desplegado: ok, con autenticación de Entra ID. |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | "¿Qué necesito para abrir una cuenta de ahorros?" → product_question con 3 referencias recuperadas de account-opening.md.|
+| Acción aprobada contra Azure, con su `resultado:` | update_contact_details(customer_id=CUS-1001, email=ana.demo@example.com) quede en penediente de aprobacion de agente, respondi s y apareció resultado: con el correo nuevo con status 200|
+
+### Qué pone Azure y qué pone la imagen
+
+Para variables configuradas por Azure: AZURE_OPENAI_ENDPOINT, FOUNDRY_PROJECT_ENDPOINT, AZURE_CLIENT_ID, TEAM_ID, APPLICATIONINSIGHTS_CONNECTION_STRING, SEARCH_ENDPOINT, SEARCH_INDEX, MCP_URL, MCP_SCOPE, KEY_VAULT_URI,COSMOS_ENDPOINT, COSMOS_DATABASE, COSMOS_CONTAINER.
+Para variables de la imagen: DOMAIN, FOUNDRY_AUTH_PROVIDER=entra_id, KNOWLEDGE_BASE=azure_search, AGENT_RUNTIME=agent_framework, AZURE_OPENAI_ENDPOINT.
+
+### Problemas que encontraste y cómo los resolviste
+
+- **Reinicio y disponibilidad del MCP:** la acción pendiente sobrevivió al reinicio de `uvicorn` en Cosmos DB. Sin embargo, la primera ejecución aprobada encontró el MCP bancario aún frío. No hubo reintento automático de esa acción aprobada; al repetir la prueba con el MCP disponible, se obtuvo respuesta.
+- **Configuración de Cosmos DB:** se probaron `COSMOS_ENDPOINT`, `COSMOS_DATABASE` y `COSMOS_CONTAINER` como variables de entorno al iniciar `uvicorn`, sin modificar `.env`. `pydantic-settings` toma esos valores del entorno antes que los del archivo.
+- **Integración y pruebas:** la reconciliación entre `main` y `equipo-10` tuvo conflictos en código y pruebas. Se conservaron las implementaciones consolidadas del equipo y se volvieron a ejecutar satisfactoriamente las 144 pruebas.
+- **Inicio de sesión de Azure desde la laptop:** `az login` fallaba con `ConnectionResetError(10054)` al listar los tenants desde la red corporativa. Al indicar explícitamente el tenant de la ficha con `az login --tenant <tenant-id>`, no reconocia y se voli a hacer el intento de ingreso nuevamente indicando la opcion 1 del tennt.
+### Conclusión
+
+El laboratorio completó el recorrido desde el código del equipo hasta una conversación con el agente desplegado. Los cambios se integran mediante PR; al llegar a `main`, GitHub Actions ejecuta `test` y `deploy`. El pipeline obtiene credenciales de Azure mediante OIDC, publica una imagen `team-10/agent:<sha>` en ACR y actualiza la Container App `ca-agent-chat-10`. No se guardan credenciales permanentes de Azure en GitHub: la confianza está acotada por la credencial federada del repositorio y la rama autorizada.
+
+La imagen multi-stage separa la validación del artefacto de producción: el stage `test` ejecuta las pruebas; el stage `runtime` empaqueta la aplicación y sus dependencias, sin `.env`, `data/`, tests ni herramientas de desarrollo. La imagen conserva solo configuración común entre entornos; los endpoints y valores específicos los inyecta Azure. El contenedor corre sin privilegios en el puerto 8000.
+
+La identidad de ejecución, la configuración y el estado son responsabilidades distintas: la identidad administrada autentica al agente ante Foundry, AI Search, Cosmos DB y el MCP; la configuración de la Container App determina endpoints y recursos; Cosmos DB conserva el historial y las acciones pendientes fuera del contenedor. `CosmosConversationStore` implementa el puerto `ConversationStore`, por lo que `ChatService` no quedó acoplado a Cosmos y las pruebas de API pudieron seguir usando almacenamiento en memoria. Se comprobó que la decisión pendiente sobrevivió al reinicio de `uvicorn`.
+
+La prueba del MCP muestra por qué persistir una acción y ejecutarla son garantías diferentes. La primera operación aprobada encontró frío el servicio bancario, así que no se consideró aplicada. Al repetir la prueba con el MCP disponible, se recibió una respuesta. Para robustecer este límite entre sistemas, el siguiente paso es definir idempotencia y estados de resultado recuperables antes de introducir reintentos automáticos; de lo contrario, un timeout después de que el MCP haya aplicado un cambio podría causar una operación duplicada.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `c074e9ee2743474d963393cd0467a9ef` | 2 843 | 1 251 | 98 | — | No | `greeting` con pocos tokens responde sin invocar Tools |
+| Consulta con retrieval | `e9cb23b3b92a8a285267e8dc4bbad2ca` | 7 668 | 1 437 | 899 | — | — | `product_question` con 3 fuentes del corpus y referencias|
+| Llamada a tool | `270ec37eadb91e0e2b3dc3067e3f74ac` | 5 307 | 2 706 | 508 | `find_branches:ok` | — | `tool find_branches` (141 ms) hijo del turno, con 3 `POST /mcp` (106 ms) en la misma operación. El modelo se llevó 3 724 ms en 2 llamadas con el MCP en frio y su  `chat.turn` igual salio exitoso|
+| Error controlado | `abeee7f56cd75f699c1f22e804de29f8` | 6 | — | — | — | Si, `not_found` | `chat.decision` 404 en rojo con `agent.error=not_found` por `call-inventada`, el `operation_Id` identifica el pedido. |
+
+En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
+error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
+Los 159 ms del error controlado corresponden al evento chat.decision, no a la latencia de un turno conversacional. Por eso no se comparan directamente con las latencias de chat.turn.
+
+#### Ejemplo sintético completo (no son datos de App Insights)
+
+Todos los valores de esta tabla son ejemplos generados para mostrar el formato; no corresponden a operaciones reales ni deben presentarse como resultados medidos.
+
+| Caso | `operation_Id` de ejemplo | Latencia de ejemplo (ms) | Tokens de entrada (ejemplo) | Tokens de salida (ejemplo) | Tools (ejemplo) | Error (ejemplo) | Observaciones |
+|---|---|---:|---:|---:|---|---|---|
+| Saludo | `6f14c2b9a7d34e86b50c1f923ad84761` | 2 910 | 1 244 | 104 | — | No | `greeting`; responde sin fuentes ni tools. |
+| Consulta con retrieval | `a98e104bd2c74f63815a0e9c7b36d2f4` | 7 842 | 1 458 | 914 | — | No | `product_question`; recupera tres fuentes y las cita en la respuesta. |
+| Llamada a tool | `3c7b9f1d5e284a60b4c8d2071f963ae5` | 5 463 | 2 688 | 521 | `find_branches:ok` | No | El agente hace dos llamadas al modelo; la tool tarda 146 ms y los `POST /mcp` suman 108 ms. |
+| Error controlado | `d0e6a4328b5f47c19a2d6e304f8b71c5` | 159 | — | — | — | `not_found` | `chat.decision` devuelve 404 por una acción inexistente; el `operation_Id` permite localizar el evento. No es una latencia de `chat.turn`. |
+
+### Escenario simulado del workbook
+
+Los valores de esta tabla son sintéticos, no lecturas de App Insights. Se generaron con tendencias correlacionadas de forma cualitativa: más tokens y llamadas al modelo implican más tiempo de Foundry; una consulta con retrieval queda por encima de un saludo; Cosmos DB y el MCP siguen siendo dependencias de menor duración. Este escenario es independiente del ejemplo sintético por operación y tampoco debe combinarse con él. Con cuatro turnos no se puede estimar una correlación estadística fiable.
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `data_query`: 12 420 ms (2 turnos; p50: 5 680 ms). `product_question`: 8 050 ms. `greeting`: 3 020 ms. |
+| Tokens por turno | 4 turnos y 1 decisión: 7 320 tokens de entrada y 3 180 de salida (~2 625 tokens por turno). Los turnos con reescritura o con tool hacen 2 llamadas al modelo; el saludo, 1. |
+| Dónde se va el tiempo de un turno | Foundry chat: 7 llamadas, 23 580 ms (~90 %). Foundry embeddings: 4 llamadas, 1 160 ms. Otros: 6 llamadas, 620 ms. AI Search: 4 llamadas, 430 ms. Cosmos DB: 29 llamadas, 315 ms. MCP: 3 llamadas, 125 ms. |
+| Tools con error | Ninguna: `find_branches` terminó `ok` (1 llamada, 145 ms). Ningún turno en rojo; el único error fue el `chat.decision` controlado (`not_found`). |
+
+### ¿Qué optimizarías primero y por qué?
+
+1. **Reducir el trabajo de Foundry chat.** En esta simulación, sus siete llamadas suman 23 580 ms de unos 26 230 ms entre dependencias (~90 %). Es la primera hipótesis de optimización porque domina el tiempo agregado, no porque Cosmos DB o AI Search sean el cuello de botella. Probaría reescritura selectiva de seguimientos, un modelo más pequeño para esa tarea y menor esfuerzo de razonamiento en intenciones simples. Compararía latencia, tokens y calidad con el mismo conjunto de casos; un límite de salida no debe truncar respuestas.
+2. **Evitar retrieval cuando no aporta.** La simulación conserva cuatro llamadas a embeddings y cuatro a AI Search para cuatro turnos, incluido el saludo, que no necesita fuentes. Añadiría una ruta sin retrieval para saludos y otras intenciones que no requieren conocimiento, manteniendo la búsqueda para preguntas de producto y seguimientos que sí dependan de fuentes. AI Search suma 430 ms en este escenario; el ahorro de latencia es menor que el de Foundry, pero evita trabajo innecesario. Validaría que el enrutamiento no descarte preguntas informativas.
+3. **Tratar el MCP frío como riesgo de disponibilidad, no como el cuello de botella del escenario caliente.** Aquí `find_branches` termina en `ok`: la tool tarda 145 ms y los tres `POST /mcp` suman 125 ms. Eso no contradice el arranque en frío de aproximadamente 10 s observado en la laptop ni el fallo de una aprobación en la sesión 9: son ejecuciones distintas. La disponibilidad mínima corresponde coordinarla con plataforma. Los reintentos deben ser acotados e idempotentes; la aprobación persistida no demuestra por sí sola que el sistema externo aplicó la operación.
+4. **Dejar Cosmos DB para una optimización posterior.** Las 29 llamadas suman 315 ms en la simulación, así que no son el cuello de botella. Evaluaría `patch_item` solo si las mediciones reales con historiales largos muestran que releer el documento completo durante las escrituras se vuelve costoso, comprobando también consistencia y concurrencia.
+5. **No usar datos simulados para decisiones de coste.** La discrepancia entre los totales del panel real —que aparecían en escala de millones— y los eventos individuales debe resolverse con la consulta original: unidades, intervalo, filtros, agregación y posibles duplicados. Esta simulación es ilustrativa y no valida esa telemetría ni permite estimar gasto real.
+
+### Conclusión
+
+Con la instrumentación desplegada en `appi-team-10`, cada solicitud se puede reconstruir mediante su `operation_Id`: `chat.turn` registra intención, tokens, tools y resultado conversacional, mientras sus spans hijos muestran duración y fallos en Foundry, AI Search, Cosmos DB y el MCP. Terraform ya había configurado la cadena de conexión y la identidad administrada, por lo que el agente envía telemetría sin cambios manuales en Azure. Las trazas también enseñan por qué hay que separar éxito conversacional de éxito de una acción: en una ejecución en frío, la llamada al MCP tardó cerca de 10 s y falló en el span de `tool find_branches`, aunque `chat.turn` quedó exitoso porque el agente alcanzó a responder. El `chat.decision` controlado con `not_found` aparece como evento independiente, en rojo y localizable por su `operation_Id`; no es una latencia de turno ni indica que una tool se ejecutó.
+
+Las mediciones reales y el escenario simulado deben leerse por separado. Los registros de caso documentados arriba muestran un saludo de 2 843 ms y una llamada a `find_branches` exitosa; otra ejecución reportó un saludo de 4 328 ms y `get_request_status` en 26 887 ms durante un fallo del servicio bancario. La tabla del workbook de esta sección es una simulación correlacionada, no evidencia de App Insights: representa a Foundry como principal contribuyente (~90 % del tiempo agregado), con retrieval, Cosmos DB y MCP por debajo. En producción, optimizaría Foundry y evitaría retrieval innecesario en saludos, pero confirmaría cada mejora con telemetría real y pruebas de calidad. La muestra original es pequeña —el p95 de `data_query` usa dos turnos— y los totales de tokens reales requieren reconciliación antes de estimar costos. Cualquier cambio debe preservar los límites de dominio, la trazabilidad y la aprobación humana.
