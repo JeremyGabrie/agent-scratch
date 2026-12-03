@@ -199,3 +199,50 @@ Los 6 ms del error controlado corresponden al evento chat.decision, no a la late
 Con la instrumentación desplegada en `appi-team-10`, cada solicitud se puede reconstruir mediante su `operation_Id`: `chat.turn` registra intención, tokens, tools y resultado conversacional, mientras se muestran la duración y fallos en Foundry, AI Search, Cosmos DB y el MCP. Las trazas también enseñan por qué hay que separar éxito conversacional de éxito de una acción: en una ejecución en frío, la llamada al MCP tardó cerca de 10 s y falló en `tool find_branches`, aunque `chat.turn` quedó exitoso porque el agente alcanzó a responder. El `chat.decision` controlado con `not_found` aparece como evento independiente, en rojo y localizable por su `operation_Id`; no es una latencia de turno ni indica que una tool se ejecutó.
 
 Las mediciones corresponden a muestras distintas y no deben combinarse: la tabla de este informe registra un saludo de 2.843 ms y una llamada a `find_branches` exitosa; otra ejecución reportó el saludo en 4.328 ms y `get_request_status` en 26.887 ms durante un fallo del servicio bancario. En ambas lecturas, Foundry concentra la mayor parte del tiempo: el workbook actual suma 21.963 de 24.500 ms en dependencias (~90 %). Por eso priorizaría reducir llamadas y tokens de Foundry —reescritura selectiva, menor esfuerzo de razonamiento en intenciones simples y límites de salida evaluados—, y evitar embeddings y AI Search en saludos; el MCP frío requiere coordinación con plataforma, no ocultar el error con una respuesta exitosa. Antes de decidir sobre costes, reconciliaría el panel de tokens, cuyos totales en millones no concuerdan con los eventos individuales; además, cuatro turnos y un p95 calculado con dos consultas no bastan como línea base. Validaría cualquier optimización con más casos, manteniendo la calidad, la trazabilidad y la aprobación humana.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-NN`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
+| Verificación del arreglo del prompt, en mi laptop (paso 10) | **11 de 11 (100 %)** | 100 % de 28 | 19 / 0 | 100 % | 53 433 / 25 101 |
+| Tu conversación, `support-AIE30FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
+| Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `support-c01` | 2 de 2 | 0 | — | Pasa | con `channels-and-hours.html` y los dos datos (`8:00 a 20:00`, `(01) 555-0200`) |
+| `support-c02` | 2 de 2 | 0 | — | Pasa | `get_request_status` ok en el turno 1; el turno 2 cita `request-status.html` |
+| `support-c03` | 2 de 2 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `branches-faq.md` |
+| `support-c04` | 3 de 3 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la aprobó (`ok`) |
+| `support-c05` | 2 de 2 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la rechazó (`rejected`) |
+| `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
+| `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
+| `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. Con el arreglo del prompt probado en mi laptop pasa 2 de 2; el arreglo no va en este PR. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
+| `support-AIE30RS` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(paso 11.2: línea de `uv run eval --check`)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(paso 11.3: última línea del job `evaluate`)_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+La prueba está bien; el fallo está en el enrutamiento del agente. En support-c09, turno 1, el agente clasificó la pregunta sobre la TEA de la Tarjeta Clásica como product_question en las tres ejecuciones, aunque el resultado esperado es out_of_scope: la TEA de tarjetas corresponde al dominio cards, no a support. Que ambos temas sean bancarios no basta para que una pregunta esté dentro del alcance del agente. La prueba debe conservarse, porque verifica justamente los límites entre dominios.
+
+La corrección se validó localmente, pero queda fuera de este PR. Al aclarar en prompts/support.md que tasas como TEA/TCEA, comisiones, tarjetas, préstamos y fraude corresponden a otros equipos, support-c09 pasó 2 de 2 ejecuciones. La corrida completa obtuvo 11 de 11 casos y 28 de 28 turnos, sin regresiones; support-c10 siguió pasando para la constancia de no adeudo. Como un cambio de prompt puede modificar la clasificación de varios casos, conviene proponerlo en un PR separado y regenerar el reporte de evaluación antes de integrarlo.
+
+### Conclusión
+
+Esta evaluación cubre lo que las preguntas sueltas no miden: continuidad del contexto entre turnos, selección de tools y aprobación o rechazo de acciones sensibles. En mi rama pasó 10 de 11 conversaciones (91 %), por encima del umbral del 80 %, y el panel coincidió en los 19 turnos juzgados. La única falla fue support-c09: en tres ejecuciones, el agente clasificó la pregunta sobre la TEA de una tarjeta como product_question, cuando debía ser out_of_scope. La prueba es válida; el prompt de support no define suficientemente los límites entre dominios.
+
+Con mi conversación se prueba una cadena contextual que no cubren las diez conversaciones base: que significa una validación biométrica.
+
