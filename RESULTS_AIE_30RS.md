@@ -199,3 +199,44 @@ Los 6 ms del error controlado corresponden al evento chat.decision, no a la late
 Con la instrumentación desplegada en `appi-team-10`, cada solicitud se puede reconstruir mediante su `operation_Id`: `chat.turn` registra intención, tokens, tools y resultado conversacional, mientras se muestran la duración y fallos en Foundry, AI Search, Cosmos DB y el MCP. Las trazas también enseñan por qué hay que separar éxito conversacional de éxito de una acción: en una ejecución en frío, la llamada al MCP tardó cerca de 10 s y falló en `tool find_branches`, aunque `chat.turn` quedó exitoso porque el agente alcanzó a responder. El `chat.decision` controlado con `not_found` aparece como evento independiente, en rojo y localizable por su `operation_Id`; no es una latencia de turno ni indica que una tool se ejecutó.
 
 Las mediciones corresponden a muestras distintas y no deben combinarse: la tabla de este informe registra un saludo de 2.843 ms y una llamada a `find_branches` exitosa; otra ejecución reportó el saludo en 4.328 ms y `get_request_status` en 26.887 ms durante un fallo del servicio bancario. En ambas lecturas, Foundry concentra la mayor parte del tiempo: el workbook actual suma 21.963 de 24.500 ms en dependencias (~90 %). Por eso priorizaría reducir llamadas y tokens de Foundry —reescritura selectiva, menor esfuerzo de razonamiento en intenciones simples y límites de salida evaluados—, y evitar embeddings y AI Search en saludos; el MCP frío requiere coordinación con plataforma, no ocultar el error con una respuesta exitosa. Antes de decidir sobre costes, reconciliaría el panel de tokens, cuyos totales en millones no concuerdan con los eventos individuales; además, cuatro turnos y un p95 calculado con dos consultas no bastan como línea base. Validaría cualquier optimización con más casos, manteniendo la calidad, la trazabilidad y la aprobación humana.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-NN`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | _(paso 8: pasan completas)_ | _(paso 8: turnos que pasan)_ | _(paso 8: turnos juzgados / en disputa)_ | _(paso 8: acuerdo de los jueces)_ | _(paso 8: tokens)_ |
+| Tu conversación, `<dominio>-AIE<CÓDIGO>` (paso 9) | _(paso 9: pasan completas)_ | _(paso 9: turnos que pasan)_ | _(paso 9: turnos juzgados / en disputa)_ | _(paso 9: acuerdo de los jueces)_ | _(paso 9: tokens)_ |
+| Reporte del equipo (paso 11) | _(paso 11.2, del capitán: pasan completas)_ | _(paso 11.2, del capitán: turnos que pasan)_ | _(paso 11.2, del capitán: turnos juzgados / en disputa)_ | _(paso 11.2, del capitán: acuerdo de los jueces)_ | _(paso 11.2, del capitán: tokens)_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `<dominio>-c01` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c02` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c03` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c04` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c05` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c06` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c07` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c08` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c09` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-c10` | _(paso 8: filas `pasa` / turnos)_ | _(paso 8: turnos con `disputa`)_ | _(paso 8: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+| `<dominio>-AIE<CÓDIGO>` | _(paso 9: filas `pasa` / turnos)_ | _(paso 9: turnos con `disputa`)_ | _(paso 9: turno y columna en `NO`)_ | _(paso 10)_ | _(paso 10: `data/eval/`)_ |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(paso 11.2: línea de `uv run eval --check`)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(paso 11.3: última línea del job `evaluate`)_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+_(paso 10: qué cambiaste, en el agente o en un caso, y por qué)_
+
+### Conclusión
+
+_(tu lectura de las tablas de arriba: qué aprendiste del agente y de la prueba)_
