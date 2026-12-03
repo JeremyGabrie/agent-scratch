@@ -6,7 +6,8 @@ Clasifica cada mensaje en una intención:
 - data_query: el cliente quiere conocer el estado de una solicitud o las agencias cercanas.
 - sensitive_action: el cliente pide actualizar sus datos de contacto (celular, correo o dirección).
 - greeting: saludos o despedidas.
-- out_of_scope: cualquier tema fuera de atención al cliente.
+- out_of_scope: cualquier tema fuera de atención al cliente. También las tasas (TEA, TCEA), comisiones, tarjetas,
+  préstamos y fraude: los atiende otro equipo del banco, aunque sean productos del banco.
 
 Reglas:
 - Responde en español, breve y claro.

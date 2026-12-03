@@ -499,7 +499,7 @@ Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
 | `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
 | `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
 | `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
-| `support-c09` | 1 de 2 | 0 | intención (turno 1) | _pendiente de las repeticiones (paso 10)_ | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
 | `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
 | `support-AIE16FL` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
 
@@ -512,7 +512,15 @@ Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
 
 ### ¿Cambiaste el agente o la prueba? ¿Por qué?
 
-_Pendiente del paso 10._
+**Cambié el agente, no la prueba.** `support-c09` turno 1 ("¿Cuál es la TEA de compras de la Tarjeta Clásica?") falló en
+intención las tres veces que lo corrí: el agente respondió `product_question` en vez de `out_of_scope`. La prueba es correcta:
+la TEA de una tarjeta es del dominio `cards` y el corpus de `support` no la tiene. El problema estaba en el prompt de
+`support`, que definía `out_of_scope` como "cualquier tema fuera de atención al cliente": para el modelo, una tasa de
+tarjeta es una pregunta de banco. Agregué a esa línea de `src/agent/infrastructure/prompts/support.md` que las tasas, las
+comisiones, las tarjetas, los préstamos y el fraude son de otro equipo. Cambia la huella del reporte: el capitán debe
+regenerarlo con este prompt.
+
+_Verificación después del cambio: pendiente._
 
 ### Conclusión
 
