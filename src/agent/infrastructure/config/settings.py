@@ -21,6 +21,7 @@ class KnowledgeBaseKind(StrEnum):
 class JudgeKind(StrEnum):
     LOCAL = "local"  # G-Eval con un modelo generativo de Foundry
     AZURE_EVALUATION = "azure_evaluation"  # decision-1
+    PANEL = "panel"  # S11: decision-1 y G-Eval, consenso: si no coinciden, el turno queda en disputa
 
 
 class AgentRuntimeKind(StrEnum):
@@ -80,14 +81,16 @@ class McpSettings(_EnvSettings):
     url: str = "http://127.0.0.1:8200/mcp"  # el mock de dev/mcp; para el compartido, MCP_URL en el .env
     scope: str = ""  # vacío con el mock; el compartido pide un token de Entra: api://<app del MCP>/.default
 
+
 class CosmosSettings(_EnvSettings):
-    """Variables COSMOS_*: historial de las sesiones."""
+    """Variables COSMOS_*: historial de las sesiones. Sin COSMOS_ENDPOINT, en memoria (se pierde al reiniciar)."""
 
     model_config = SettingsConfigDict(env_prefix="COSMOS_")
 
-    endpoint: str = ""
-    database: str = ""
-    container: str = ""
+    endpoint: str = ""  # https://<cuenta>.documents.azure.com:443/
+    database: str = ""  # workshop
+    container: str = ""  # team-NN
+
 
 class Settings(_EnvSettings):
     # cada tema agrega su bloque: T2 ingest y search, T3 mcp, T4 cosmos y otel
