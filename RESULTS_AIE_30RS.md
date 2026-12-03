@@ -163,3 +163,34 @@ La imagen multi-stage separa la validación del artefacto de producción: el sta
 La identidad de ejecución, la configuración y el estado son responsabilidades distintas: la identidad administrada autentica al agente ante Foundry, AI Search, Cosmos DB y el MCP; la configuración de la Container App determina endpoints y recursos; Cosmos DB conserva el historial y las acciones pendientes fuera del contenedor. `CosmosConversationStore` implementa el puerto `ConversationStore`, por lo que `ChatService` no quedó acoplado a Cosmos y las pruebas de API pudieron seguir usando almacenamiento en memoria. Se comprobó que la decisión pendiente sobrevivió al reinicio de `uvicorn`.
 
 La prueba del MCP muestra por qué persistir una acción y ejecutarla son garantías diferentes. La primera operación aprobada encontró frío el servicio bancario, así que no se consideró aplicada. Al repetir la prueba con el MCP disponible, se recibió una respuesta. Para robustecer este límite entre sistemas, el siguiente paso es definir idempotencia y estados de resultado recuperables antes de introducir reintentos automáticos; de lo contrario, un timeout después de que el MCP haya aplicado un cambio podría causar una operación duplicada.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-10`. App Insights: `appi-team-10`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
+| Consulta con retrieval | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
+| Llamada a tool | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
+| Error controlado | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ | _(anotar)_ |
+
+En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
+error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
+
+### Lo que dice el workbook
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | _(anotar)_ |
+| Tokens por turno | _(anotar)_ |
+| Dónde se va el tiempo de un turno | _(anotar)_ |
+| Tools con error | _(anotar)_ |
+
+### ¿Qué optimizarías primero y por qué?
+
+_(anotar)_
+
+### Conclusión
+
+_(anotar)_
