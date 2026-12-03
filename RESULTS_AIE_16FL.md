@@ -483,25 +483,25 @@ Equipo: `team-10`. Dominio: `support`. Juez: panel (decision-1 y G-Eval).
 
 | Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
 |---|---|---|---|---|---|
-| Tu rama (paso 8) | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| Tu conversación, `support-AIE16FL` (paso 9) | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
+| Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
+| Tu conversación, `support-AIE16FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
 | Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
 
 ### Cada conversación
 
 | Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
 |---|---|---|---|---|---|
-| `support-c01` | _pendiente (paso 8)_ | | | | |
-| `support-c02` | _pendiente (paso 8)_ | | | | |
-| `support-c03` | _pendiente (paso 8)_ | | | | |
-| `support-c04` | _pendiente (paso 8)_ | | | | |
-| `support-c05` | _pendiente (paso 8)_ | | | | |
-| `support-c06` | _pendiente (paso 8)_ | | | | |
-| `support-c07` | _pendiente (paso 8)_ | | | | |
-| `support-c08` | _pendiente (paso 8)_ | | | | |
-| `support-c09` | _pendiente (paso 8)_ | | | | |
-| `support-c10` | _pendiente (paso 8)_ | | | | |
-| `support-AIE16FL` | _pendiente (paso 9)_ | | | | |
+| `support-c01` | 2 de 2 | 0 | — | Pasa | con `channels-and-hours.html` y los dos datos (`8:00 a 20:00`, `(01) 555-0200`) |
+| `support-c02` | 2 de 2 | 0 | — | Pasa | `get_request_status` ok en el turno 1; el turno 2 cita `request-status.html` |
+| `support-c03` | 2 de 2 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `branches-faq.md` |
+| `support-c04` | 3 de 3 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la aprobó (`ok`) |
+| `support-c05` | 2 de 2 | 0 | — | Pasa | `update_contact_details` quedó pendiente y el asesor la rechazó (`rejected`) |
+| `support-c06` | 3 de 3 | 0 | — | Pasa | los dos `key_facts` (`mayor de 18 años`, `10 minutos`) aparecen |
+| `support-c07` | 3 de 3 | 0 | — | Pasa | `24 horas` aparece; los tres turnos aprobados por el panel |
+| `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
+| `support-c09` | 1 de 2 | 0 | intención (turno 1) | _pendiente de las repeticiones (paso 10)_ | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
+| `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
+| `support-AIE16FL` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
 
 ### Lo que dijo el pipeline
 
