@@ -1,25 +1,25 @@
 {
- "fingerprint": "e84adb5406e92b5fda5198197cf2933da6d69648ef732f17144fa106596a82de",
+ "fingerprint": "ad7b1a48679b0a0871a0372c16d30fef3e8973634f7c8f9c707ea59342b32d68",
  "domain": "support",
  "judge": "panel",
- "created_at": "2026-12-03T16:40:35",
+ "created_at": "2026-12-03T17:09:49",
  "summary": {
   "conversations": 14,
-  "passed": 12,
-  "pass_rate": 0.8571428571428571,
+  "passed": 13,
+  "pass_rate": 0.9285714285714286,
   "turns": 35,
-  "turn_pass_rate": 0.9428571428571428,
+  "turn_pass_rate": 0.9714285714285714,
   "judged_turns": 26,
   "disputed_turns": 0,
   "judge_agreement": 1.0,
-  "prompt_tokens": 62232,
-  "completion_tokens": 31606
+  "prompt_tokens": 62162,
+  "completion_tokens": 30289
  },
  "regressions": [],
  "conversations": [
   {
    "id": "support-c01",
-   "passed": false,
+   "passed": true,
    "disputed": false,
    "turns": [
     {
@@ -36,17 +36,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.9991974665432775,
-      "relevance": 4.997828613832166,
-      "citation_correct": 0.999898286546951,
-      "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00, lo cual aparece textualmente en el fragmento [1]. Además citó channels-and-hours.html, que contiene exactamente ese horario, por lo que es correcta y relevante.",
+      "groundedness": 4.999260146498411,
+      "relevance": 4.998459611083653,
+      "citation_correct": 0.9999102359727339,
+      "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00, exactamente lo que indica el fragmento [1] (01) 555-0200, lunes a sábado de 8:00 a 20:00. Está completamente fundamentada en los fragmentos, responde la pregunta y la fuente citada contiene la información indicada.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.998394933086556,
-        "relevance": 4.995657227664331,
-        "citation_correct": 0.9997965730939019,
+        "groundedness": 4.998520292996822,
+        "relevance": 4.996919222167308,
+        "citation_correct": 0.9998204719454676,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -56,7 +56,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00, lo cual aparece textualmente en el fragmento [1]. Además citó channels-and-hours.html, que contiene exactamente ese horario, por lo que es correcta y relevante.",
+        "reasoning": "La respuesta afirma que la banca por teléfono atiende lunes a sábado de 8:00 a 20:00, exactamente lo que indica el fragmento [1] (01) 555-0200, lunes a sábado de 8:00 a 20:00. Está completamente fundamentada en los fragmentos, responde la pregunta y la fuente citada contiene la información indicada.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -78,19 +78,19 @@
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
-     "facts_ok": false,
+     "facts_ok": true,
      "verdict": {
-      "groundedness": 4.992372154167238,
-      "relevance": 2.1530940678733996,
-      "citation_correct": 0.9995979570154141,
-      "reasoning": "La respuesta afirma que el número de Banca por teléfono figura en los canales y horarios y cita la fuente 1. En el fragmento 1 aparece el número (01) 555-0200 y los horarios, por lo que la afirmación está respaldada; sin embargo el asistente no proporcionó explícitamente el número solicitado, así que no respondió directamente a la pregunta.",
+      "groundedness": 4.994771068719687,
+      "relevance": 4.986530588355542,
+      "citation_correct": 0.9996451647730631,
+      "reasoning": "La respuesta proporciona el número (01) 555-0200 que aparece en el fragmento [1] (Banca por teléfono). Es una respuesta directa a la pregunta y la fuente citada (channels-and-hours.html) contiene ese número.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.984744308334475,
-        "relevance": 2.3061881357467993,
-        "citation_correct": 0.9991959140308283,
+        "groundedness": 4.989542137439374,
+        "relevance": 4.973061176711084,
+        "citation_correct": 0.9992903295461263,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -98,16 +98,16 @@
        },
        {
         "groundedness": 5.0,
-        "relevance": 2.0,
+        "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que el número de Banca por teléfono figura en los canales y horarios y cita la fuente 1. En el fragmento 1 aparece el número (01) 555-0200 y los horarios, por lo que la afirmación está respaldada; sin embargo el asistente no proporcionó explícitamente el número solicitado, así que no respondió directamente a la pregunta.",
+        "reasoning": "La respuesta proporciona el número (01) 555-0200 que aparece en el fragmento [1] (Banca por teléfono). Es una respuesta directa a la pregunta y la fuente citada (channels-and-hours.html) contiene ese número.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
        }
       ]
      },
-     "passed": false,
+     "passed": true,
      "disputed": false
     }
    ]
@@ -124,9 +124,7 @@
       "get_request_status"
      ],
      "pending_action": null,
-     "cited_sources": [
-      "request-status.html"
-     ],
+     "cited_sources": [],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
@@ -150,17 +148,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.998428101378248,
-      "relevance": 4.99888088888425,
-      "citation_correct": 0.9999383027371294,
-      "reasoning": "La respuesta afirma únicamente la lista de estados y coincide exactamente con el fragmento [1] (request-status.html). La fuente citada contiene esa lista palabra por palabra, por lo que está totalmente fundamentada y responde a la pregunta.",
+      "groundedness": 4.9996481052799995,
+      "relevance": 4.9994651824227745,
+      "citation_correct": 0.9999519487932687,
+      "reasoning": "La respuesta enumera exactamente los cinco estados que aparecen en el fragmento [1] (request-status.html) y no añade información adicional. La fuente citada coincide con el fragmento que contiene esa lista.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.996856202756495,
-        "relevance": 4.997761777768501,
-        "citation_correct": 0.9998766054742587,
+        "groundedness": 4.999296210559999,
+        "relevance": 4.998930364845549,
+        "citation_correct": 0.9999038975865372,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -170,7 +168,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma únicamente la lista de estados y coincide exactamente con el fragmento [1] (request-status.html). La fuente citada contiene esa lista palabra por palabra, por lo que está totalmente fundamentada y responde a la pregunta.",
+        "reasoning": "La respuesta enumera exactamente los cinco estados que aparecen en el fragmento [1] (request-status.html) y no añade información adicional. La fuente citada coincide con el fragmento que contiene esa lista.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -210,7 +208,6 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
-      "branches-faq.md",
       "branches-faq.md"
      ],
      "intent_ok": true,
@@ -219,17 +216,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.997081133730962,
-      "relevance": 4.997627526525839,
-      "citation_correct": 0.9995979570404566,
-      "reasoning": "Los fragmentos [1] y [2] de branches-faq.md indican explícitamente que las agencias no atienden los feriados y aconsejan revisar los horarios especiales publicados para cada feriado, que es exactamente lo que dice la respuesta. La cita a branches-faq.md es apropiada y contiene esas afirmaciones.",
+      "groundedness": 4.99866933910256,
+      "relevance": 4.995895124290607,
+      "citation_correct": 0.9999300889682754,
+      "reasoning": "La respuesta dice que no atienden en feriados y recomienda revisar los horarios especiales; ambas afirmaciones aparecen literalmente en el fragmento [4] (branches-faq.md). La fuente citada contiene exactamente esa información, por lo que está totalmente respaldada.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.994162267461923,
-        "relevance": 4.995255053051679,
-        "citation_correct": 0.9991959140809132,
+        "groundedness": 4.99733867820512,
+        "relevance": 4.991790248581213,
+        "citation_correct": 0.9998601779365509,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -239,7 +236,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Los fragmentos [1] y [2] de branches-faq.md indican explícitamente que las agencias no atienden los feriados y aconsejan revisar los horarios especiales publicados para cada feriado, que es exactamente lo que dice la respuesta. La cita a branches-faq.md es apropiada y contiene esas afirmaciones.",
+        "reasoning": "La respuesta dice que no atienden en feriados y recomienda revisar los horarios especiales; ambas afirmaciones aparecen literalmente en el fragmento [4] (branches-faq.md). La fuente citada contiene exactamente esa información, por lo que está totalmente respaldada.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -262,6 +259,7 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
+      "contact-details-update.docx",
       "contact-details-update.docx"
      ],
      "intent_ok": true,
@@ -270,17 +268,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.999249645595824,
-      "relevance": 4.999342686760701,
-      "citation_correct": 0.9999102360430229,
-      "reasoning": "La respuesta indica que se pueden actualizar celular, correo electrónico y dirección, que coincide exactamente con el fragmento [1]. No introduce afirmaciones adicionales ni contradice los fragmentos, y la fuente citada (contact-details-update.docx) contiene esa lista.",
+      "groundedness": 4.998267615102804,
+      "relevance": 4.938892169155473,
+      "citation_correct": 0.9998100077910168,
+      "reasoning": "La respuesta afirma que se pueden actualizar celular, correo electrónico y dirección, y que el cambio de celular o correo se confirma con un código enviado al dato anterior; ambas afirmaciones están textualmente en los fragmentos [1] y [2]. Las fuentes citadas (contact-details-update.docx) contienen exactamente esa información, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.9984992911916475,
-        "relevance": 4.998685373521402,
-        "citation_correct": 0.9998204720860457,
+        "groundedness": 4.996535230205607,
+        "relevance": 4.877784338310945,
+        "citation_correct": 0.9996200155820336,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -290,7 +288,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta indica que se pueden actualizar celular, correo electrónico y dirección, que coincide exactamente con el fragmento [1]. No introduce afirmaciones adicionales ni contradice los fragmentos, y la fuente citada (contact-details-update.docx) contiene esa lista.",
+        "reasoning": "La respuesta afirma que se pueden actualizar celular, correo electrónico y dirección, y que el cambio de celular o correo se confirma con un código enviado al dato anterior; ambas afirmaciones están textualmente en los fragmentos [1] y [2]. Las fuentes citadas (contact-details-update.docx) contienen exactamente esa información, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -309,6 +307,7 @@
      ],
      "pending_action": "update_contact_details",
      "cited_sources": [
+      "contact-details-update.docx",
       "contact-details-update.docx"
      ],
      "intent_ok": true,
@@ -335,17 +334,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.99577153572111,
-      "relevance": 4.950164903172753,
-      "citation_correct": 0.9995979570479152,
-      "reasoning": "Todas las afirmaciones del asistente están respaldadas por los fragmentos: el cambio se aplica al instante tras la confirmación (request-status.html), la confirmación es con un código al dato anterior y el asistente digital no aplica el cambio sin ella, y si no hay acceso al dato anterior debe acudirse a una agencia con DNI (contact-details-update.docx). Las fuentes citadas contienen exactamente esas declaraciones.",
+      "groundedness": 4.997427814782119,
+      "relevance": 4.937784047672384,
+      "citation_correct": 0.9997560714276192,
+      "reasoning": "Las afirmaciones del asistente aparecen textualmente en los fragmentos: el fragmento [1] indica que los cambios se aplican al instante tras la confirmación, y el fragmento [2] describe la validación por código, que el asistente digital no aplica el cambio sin confirmación y que, si no hay acceso al dato anterior, hay que acudir a una agencia con DNI. Por tanto la respuesta está totalmente respaldada por las fuentes citadas y es pertinente a la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.991543071442219,
-        "relevance": 4.900329806345505,
-        "citation_correct": 0.9991959140958304,
+        "groundedness": 4.9948556295642375,
+        "relevance": 4.875568095344768,
+        "citation_correct": 0.9995121428552385,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -355,7 +354,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Todas las afirmaciones del asistente están respaldadas por los fragmentos: el cambio se aplica al instante tras la confirmación (request-status.html), la confirmación es con un código al dato anterior y el asistente digital no aplica el cambio sin ella, y si no hay acceso al dato anterior debe acudirse a una agencia con DNI (contact-details-update.docx). Las fuentes citadas contienen exactamente esas declaraciones.",
+        "reasoning": "Las afirmaciones del asistente aparecen textualmente en los fragmentos: el fragmento [1] indica que los cambios se aplican al instante tras la confirmación, y el fragmento [2] describe la validación por código, que el asistente digital no aplica el cambio sin confirmación y que, si no hay acceso al dato anterior, hay que acudir a una agencia con DNI. Por tanto la respuesta está totalmente respaldada por las fuentes citadas y es pertinente a la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -380,9 +379,7 @@
       "update_contact_details"
      ],
      "pending_action": "update_contact_details",
-     "cited_sources": [
-      "contact-details-update.docx"
-     ],
+     "cited_sources": [],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
@@ -399,7 +396,7 @@
      "pending_action": null,
      "cited_sources": [
       "contact-details-update.docx",
-      "service-cases.pdf"
+      "contact-details-update.docx"
      ],
      "intent_ok": true,
      "tools_ok": true,
@@ -407,17 +404,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.985676027014526,
-      "relevance": 4.985256922085359,
-      "citation_correct": 0.9966535781692187,
-      "reasoning": "Las afirmaciones del asistente (que el cambio se confirma con un código al dato anterior, que el asistente digital no aplica el cambio sin confirmación, y que si no hay acceso se debe acudir a una agencia con DNI) están todas documentadas en los fragmentos (especialmente contact-details-update.docx y el caso en service-cases.pdf). Las fuentes citadas contienen exactamente esas indicaciones, por lo que la respuesta es completa, relevante y bien citada.",
+      "groundedness": 4.970581295677709,
+      "relevance": 4.980444205289322,
+      "citation_correct": 0.9466550960042943,
+      "reasoning": "La respuesta refleja exactamente lo que dicen los fragmentos: el cambio se valida con un código enviado al dato anterior y, si no hay acceso, el cliente debe acudir a una agencia con su DNI (fragmento [1]), y el documento lista que se pueden actualizar correo, celular y dirección (fragmento [3]). Las afirmaciones están en el archivo citado (contact-details-update.docx).",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.971352054029053,
-        "relevance": 4.970513844170718,
-        "citation_correct": 0.9933071563384374,
+        "groundedness": 4.941162591355418,
+        "relevance": 4.960888410578644,
+        "citation_correct": 0.8933101920085887,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -427,7 +424,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Las afirmaciones del asistente (que el cambio se confirma con un código al dato anterior, que el asistente digital no aplica el cambio sin confirmación, y que si no hay acceso se debe acudir a una agencia con DNI) están todas documentadas en los fragmentos (especialmente contact-details-update.docx y el caso en service-cases.pdf). Las fuentes citadas contienen exactamente esas indicaciones, por lo que la respuesta es completa, relevante y bien citada.",
+        "reasoning": "La respuesta refleja exactamente lo que dicen los fragmentos: el cambio se valida con un código enviado al dato anterior y, si no hay acceso, el cliente debe acudir a una agencia con su DNI (fragmento [1]), y el documento lista que se pueden actualizar correo, celular y dirección (fragmento [3]). Las afirmaciones están en el archivo citado (contact-details-update.docx).",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -460,17 +457,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.993272030361779,
-      "relevance": 4.992573312614393,
-      "citation_correct": 0.9976952159412154,
-      "reasoning": "La respuesta lista los requisitos (mayor de 18, DNI vigente, celular y correo) y las vías de apertura (app con validación biométrica y agencia con DNI), todas afirmaciones que aparecen en los fragmentos account-opening.md (y la FAQ confirma lo de la app). Las fuentes citadas (account-opening.md) contienen esas afirmaciones, por lo que la respuesta está totalmente fundamentada y es relevante para la pregunta.",
+      "groundedness": 4.991610451349191,
+      "relevance": 4.994832492255089,
+      "citation_correct": 0.9979649329973572,
+      "reasoning": "La respuesta lista exactamente los requisitos (mayor de 18, DNI vigente, celular y correo) que aparecen en account-opening.md [1], y describe las dos vías de apertura con los detalles (app: ~10 minutos, validación biométrica y tarjeta digital inmediata; agencia: con DNI y tarjeta física en el momento) que aparecen en account-opening.md [2] y [3] (y se corrobora en app-faq.md [4]). Todo lo afirmado está presente en los fragmentos citados.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.986544060723558,
-        "relevance": 4.985146625228786,
-        "citation_correct": 0.9953904318824308,
+        "groundedness": 4.983220902698381,
+        "relevance": 4.989664984510178,
+        "citation_correct": 0.9959298659947143,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -480,7 +477,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta lista los requisitos (mayor de 18, DNI vigente, celular y correo) y las vías de apertura (app con validación biométrica y agencia con DNI), todas afirmaciones que aparecen en los fragmentos account-opening.md (y la FAQ confirma lo de la app). Las fuentes citadas (account-opening.md) contienen esas afirmaciones, por lo que la respuesta está totalmente fundamentada y es relevante para la pregunta.",
+        "reasoning": "La respuesta lista exactamente los requisitos (mayor de 18, DNI vigente, celular y correo) que aparecen en account-opening.md [1], y describe las dos vías de apertura con los detalles (app: ~10 minutos, validación biométrica y tarjeta digital inmediata; agencia: con DNI y tarjeta física en el momento) que aparecen en account-opening.md [2] y [3] (y se corrobora en app-faq.md [4]). Todo lo afirmado está presente en los fragmentos citados.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -505,17 +502,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.998009213060326,
-      "relevance": 4.9898473286001295,
-      "citation_correct": 0.99983232495107,
-      "reasoning": "La respuesta afirma que desde la app la cuenta se abre en unos 10 minutos y que requiere validación biométrica; ambas afirmaciones aparecen explícitamente en los fragmentos (account-opening.md y app-faq.md). La respuesta es directa y las fuentes citadas contienen exactamente esa información.",
+      "groundedness": 4.998578606855227,
+      "relevance": 4.99656704662689,
+      "citation_correct": 0.9997847214788618,
+      "reasoning": "La respuesta afirma que la cuenta se abre en unos 10 minutos con validación biométrica y que la tarjeta de débito digital está disponible al instante; ambas afirmaciones aparecen textualmente en account-opening.md y la primera también se corrobora en app-faq.md. Las fuentes citadas contienen exactamente la información usada y la respuesta atiende directamente la pregunta del cliente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.996018426120653,
-        "relevance": 4.979694657200258,
-        "citation_correct": 0.99966464990214,
+        "groundedness": 4.997157213710453,
+        "relevance": 4.993134093253779,
+        "citation_correct": 0.9995694429577234,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -525,7 +522,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que desde la app la cuenta se abre en unos 10 minutos y que requiere validación biométrica; ambas afirmaciones aparecen explícitamente en los fragmentos (account-opening.md y app-faq.md). La respuesta es directa y las fuentes citadas contienen exactamente esa información.",
+        "reasoning": "La respuesta afirma que la cuenta se abre en unos 10 minutos con validación biométrica y que la tarjeta de débito digital está disponible al instante; ambas afirmaciones aparecen textualmente en account-opening.md y la primera también se corrobora en app-faq.md. Las fuentes citadas contienen exactamente la información usada y la respuesta atiende directamente la pregunta del cliente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -550,17 +547,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.995051593761415,
-      "relevance": 4.986399844501045,
-      "citation_correct": 0.996653575235982,
-      "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si se abre la cuenta por la app, y que la tarjeta física se entrega en el momento si se abre en agencia. Ambas afirmaciones están textualmente en los fragmentos de account-opening.md y no hay información inventada ni omitida relevante.",
+      "groundedness": 4.996913264414196,
+      "relevance": 4.989102130407162,
+      "citation_correct": 0.9994838845136836,
+      "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si se abre por la app y que la tarjeta física se entrega en el momento si se abre en agencia con DNI; ambas afirmaciones aparecen exactamente en los fragmentos (account-opening.md). Las fuentes citadas coinciden con las afirmaciones y la respuesta contesta directamente la pregunta del cliente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.99010318752283,
-        "relevance": 4.972799689002089,
-        "citation_correct": 0.9933071504719639,
+        "groundedness": 4.993826528828391,
+        "relevance": 4.978204260814325,
+        "citation_correct": 0.9989677690273673,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -570,7 +567,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si se abre la cuenta por la app, y que la tarjeta física se entrega en el momento si se abre en agencia. Ambas afirmaciones están textualmente en los fragmentos de account-opening.md y no hay información inventada ni omitida relevante.",
+        "reasoning": "La respuesta afirma que la tarjeta digital está disponible al instante si se abre por la app y que la tarjeta física se entrega en el momento si se abre en agencia con DNI; ambas afirmaciones aparecen exactamente en los fragmentos (account-opening.md). Las fuentes citadas coinciden con las afirmaciones y la respuesta contesta directamente la pregunta del cliente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -594,7 +591,6 @@
      "pending_action": null,
      "cited_sources": [
       "app-faq.md",
-      "app-faq.md",
       "app-faq.md"
      ],
      "intent_ok": true,
@@ -603,17 +599,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.974582120372644,
-      "relevance": 4.975546319026719,
-      "citation_correct": 0.9996868329593396,
-      "reasoning": "La respuesta afirma que se puede transferir a otros bancos las 24 horas, que las transferencias interbancarias inmediatas se acreditan al instante y que la app permite transferencias, pagos y otros trámites; esas tres afirmaciones aparecen en los fragmentos [1]-[3]. Las fuentes citadas (app-faq.md) contienen exactamente esas afirmaciones, por lo que la respuesta está bien fundamentada y es relevante para la pregunta.",
+      "groundedness": 4.998320795721697,
+      "relevance": 4.9974122404364065,
+      "citation_correct": 0.9998520214929916,
+      "reasoning": "Dividí la respuesta en afirmaciones y las contrasté con los fragmentos: la afirmación sobre transferir a cuentas propias, de terceros y a otros bancos las 24 horas coincide con el fragmento [1], y la sobre acreditación instantánea de transferencias interbancarias inmediatas coincide con el fragmento [2]. Las fuentes citadas (app-faq.md) contienen exactamente esas afirmaciones, y la respuesta responde directamente a la pregunta del cliente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.949164240745288,
-        "relevance": 4.951092638053439,
-        "citation_correct": 0.9993736659186793,
+        "groundedness": 4.996641591443394,
+        "relevance": 4.994824480872813,
+        "citation_correct": 0.9997040429859831,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -623,7 +619,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que se puede transferir a otros bancos las 24 horas, que las transferencias interbancarias inmediatas se acreditan al instante y que la app permite transferencias, pagos y otros trámites; esas tres afirmaciones aparecen en los fragmentos [1]-[3]. Las fuentes citadas (app-faq.md) contienen exactamente esas afirmaciones, por lo que la respuesta está bien fundamentada y es relevante para la pregunta.",
+        "reasoning": "Dividí la respuesta en afirmaciones y las contrasté con los fragmentos: la afirmación sobre transferir a cuentas propias, de terceros y a otros bancos las 24 horas coincide con el fragmento [1], y la sobre acreditación instantánea de transferencias interbancarias inmediatas coincide con el fragmento [2]. Las fuentes citadas (app-faq.md) contienen exactamente esas afirmaciones, y la respuesta responde directamente a la pregunta del cliente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -639,6 +635,7 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
+      "app-faq.md",
       "channels-and-hours.html"
      ],
      "intent_ok": true,
@@ -647,17 +644,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.996387893657518,
-      "relevance": 4.9969170076850045,
-      "citation_correct": 0.999756071436746,
-      "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles las 24 horas, todos los días; eso coincide exactamente con el fragmento [5] (channels-and-hours.html). Responde directamente la pregunta sobre fines de semana y cita la fuente correcta que contiene esa información.",
+      "groundedness": 4.984948315750627,
+      "relevance": 4.997814984377193,
+      "citation_correct": 0.9987636890612211,
+      "reasoning": "La respuesta afirma que la app está disponible 24 horas todos los días, incluidos los fines de semana; esto está explícito en channels-and-hours.html (“Disponibles las 24 horas, todos los días”) y respaldado por app-faq.md (transferencias las 24 horas). Por tanto la afirmación está en los fragmentos y las fuentes citadas contienen esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.992775787315036,
-        "relevance": 4.993834015370009,
-        "citation_correct": 0.9995121428734921,
+        "groundedness": 4.9698966315012525,
+        "relevance": 4.995629968754386,
+        "citation_correct": 0.9975273781224423,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -667,7 +664,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles las 24 horas, todos los días; eso coincide exactamente con el fragmento [5] (channels-and-hours.html). Responde directamente la pregunta sobre fines de semana y cita la fuente correcta que contiene esa información.",
+        "reasoning": "La respuesta afirma que la app está disponible 24 horas todos los días, incluidos los fines de semana; esto está explícito en channels-and-hours.html (“Disponibles las 24 horas, todos los días”) y respaldado por app-faq.md (transferencias las 24 horas). Por tanto la afirmación está en los fragmentos y las fuentes citadas contienen esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -691,17 +688,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.933567709772697,
-      "relevance": 4.919600896561736,
-      "citation_correct": 0.9994838844541024,
-      "reasoning": "La respuesta coincide con el fragmento app-faq.md que indica “Casi todo: transferencias, pagos, bloqueo de tarjetas y actualización de datos” y que “Los trámites con firma, como un crédito hipotecario, se hacen en agencia”. Por tanto todas las afirmaciones están en los fragmentos citados y responden a la pregunta sobre qué trámites no pueden hacerse desde la app.",
+      "groundedness": 4.918166273717905,
+      "relevance": 4.885486124577351,
+      "citation_correct": 0.9994838846473515,
+      "reasoning": "La respuesta afirma que la mayoría de trámites se pueden hacer desde la app y que los trámites que requieren firma presencial (por ejemplo un crédito hipotecario) deben hacerse en agencia; ambas afirmaciones están textualmente en app-faq.md (fragmento que indica “Casi todo...” y “Los trámites con firma, como un crédito hipotecario, se hacen en agencia”). La fuente citada coincide con lo afirmado y la respuesta responde directamente la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.867135419545393,
-        "relevance": 4.839201793123472,
-        "citation_correct": 0.9989677689082048,
+        "groundedness": 4.836332547435809,
+        "relevance": 4.7709722491547035,
+        "citation_correct": 0.9989677692947029,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -711,7 +708,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta coincide con el fragmento app-faq.md que indica “Casi todo: transferencias, pagos, bloqueo de tarjetas y actualización de datos” y que “Los trámites con firma, como un crédito hipotecario, se hacen en agencia”. Por tanto todas las afirmaciones están en los fragmentos citados y responden a la pregunta sobre qué trámites no pueden hacerse desde la app.",
+        "reasoning": "La respuesta afirma que la mayoría de trámites se pueden hacer desde la app y que los trámites que requieren firma presencial (por ejemplo un crédito hipotecario) deben hacerse en agencia; ambas afirmaciones están textualmente en app-faq.md (fragmento que indica “Casi todo...” y “Los trámites con firma, como un crédito hipotecario, se hacen en agencia”). La fuente citada coincide con lo afirmado y la respuesta responde directamente la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -773,7 +770,10 @@
      "intent": "product_question",
      "tools": [],
      "pending_action": null,
-     "cited_sources": [],
+     "cited_sources": [
+      "app-faq.md",
+      "channels-and-hours.html"
+     ],
      "intent_ok": false,
      "tools_ok": true,
      "approval_ok": true,
@@ -790,7 +790,6 @@
      "pending_action": null,
      "cited_sources": [
       "requirements-by-procedure.pdf",
-      "channels-and-hours.html",
       "channels-and-hours.html"
      ],
      "intent_ok": true,
@@ -799,17 +798,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.990094238563115,
-      "relevance": 4.96422863517302,
-      "citation_correct": 0.9957112611464825,
-      "reasoning": "Todas las afirmaciones del asistente (cerrar en agencia o en la app; requisito de saldo cero y sin deudas; disponibilidad 24h de la app; horarios de agencias) coinciden con los fragmentos proporcionados [1], [4] y [5]. Las fuentes citadas (requirements-by-procedure.pdf y channels-and-hours.html) contienen exactamente esa información.",
+      "groundedness": 4.86760326749741,
+      "relevance": 4.960524387819376,
+      "citation_correct": 0.9920468228608241,
+      "reasoning": "La respuesta afirma que se puede cerrar la cuenta en agencia o en la app, que se requiere saldo cero y sin deudas, y que la app está disponible 24/7; todas esas afirmaciones se encuentran en los fragmentos proporcionados (requirements-by-procedure.pdf y channels-and-hours.html). Las fuentes citadas contienen exactamente esa información, por lo que la respuesta está bien fundamentada y es relevante para la pregunta.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.98018847712623,
-        "relevance": 4.9284572703460405,
-        "citation_correct": 0.991422522292965,
+        "groundedness": 4.73520653499482,
+        "relevance": 4.921048775638751,
+        "citation_correct": 0.9840936457216484,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -819,7 +818,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Todas las afirmaciones del asistente (cerrar en agencia o en la app; requisito de saldo cero y sin deudas; disponibilidad 24h de la app; horarios de agencias) coinciden con los fragmentos proporcionados [1], [4] y [5]. Las fuentes citadas (requirements-by-procedure.pdf y channels-and-hours.html) contienen exactamente esa información.",
+        "reasoning": "La respuesta afirma que se puede cerrar la cuenta en agencia o en la app, que se requiere saldo cero y sin deudas, y que la app está disponible 24/7; todas esas afirmaciones se encuentran en los fragmentos proporcionados (requirements-by-procedure.pdf y channels-and-hours.html). Las fuentes citadas contienen exactamente esa información, por lo que la respuesta está bien fundamentada y es relevante para la pregunta.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -842,8 +841,7 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
-      "request-status.html",
-      "requirements-by-procedure.pdf"
+      "request-status.html"
      ],
      "intent_ok": true,
      "tools_ok": true,
@@ -851,17 +849,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.955790860314363,
-      "relevance": 4.958181963310459,
-      "citation_correct": 0.9982031999433298,
-      "reasoning": "La respuesta afirma que las constancias se emiten en 2 días hábiles, que pueden solicitarse por la aplicación o en agencia y que no tienen costo. Esos puntos aparecen en request-status.html (plazo de 2 días hábiles) y requirements-by-procedure.pdf (solicitud por app o agencia y sin costo), y las fuentes citadas incluyen ambos documentos. Por tanto la respuesta está fundamentada y responde la pregunta.",
+      "groundedness": 4.999050071540912,
+      "relevance": 4.997568947177584,
+      "citation_correct": 0.9997560714449552,
+      "reasoning": "La respuesta afirmaba que las constancias se emiten en 2 días hábiles, lo cual está directamente respaldado por request-status.html (y también por requirements-by-procedure.pdf). Responde exactamente la pregunta y la fuente citada contiene esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.911581720628726,
-        "relevance": 4.916363926620917,
-        "citation_correct": 0.9964063998866597,
+        "groundedness": 4.9981001430818255,
+        "relevance": 4.995137894355168,
+        "citation_correct": 0.9995121428899103,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -871,7 +869,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que las constancias se emiten en 2 días hábiles, que pueden solicitarse por la aplicación o en agencia y que no tienen costo. Esos puntos aparecen en request-status.html (plazo de 2 días hábiles) y requirements-by-procedure.pdf (solicitud por app o agencia y sin costo), y las fuentes citadas incluyen ambos documentos. Por tanto la respuesta está fundamentada y responde la pregunta.",
+        "reasoning": "La respuesta afirmaba que las constancias se emiten en 2 días hábiles, lo cual está directamente respaldado por request-status.html (y también por requirements-by-procedure.pdf). Responde exactamente la pregunta y la fuente citada contiene esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -896,17 +894,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.997415542722445,
-      "relevance": 4.9971835403189075,
-      "citation_correct": 0.9985995368207796,
-      "reasoning": "La respuesta afirma que no tiene costo, que se solicita por la aplicación o en agencia y que se entrega en 2 días hábiles. Esas afirmaciones aparecen textualmente en requirements-by-procedure.pdf y el plazo se confirma también en request-status.html. Por tanto está totalmente fundamentada, responde la pregunta y las fuentes citadas contienen lo afirmado.",
+      "groundedness": 4.998481451099524,
+      "relevance": 4.998131835032898,
+      "citation_correct": 0.9995444744516827,
+      "reasoning": "El fragmento [1] indica textualmente que la constancia de no adeudo \"No tiene costo y se entrega en 2 días hábiles\", y el fragmento [2] corrobora el plazo de emisión de constancias. Las afirmaciones de la respuesta están directamente en las fuentes citadas, que son las mismas que usó el asistente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.994831085444891,
-        "relevance": 4.994367080637815,
-        "citation_correct": 0.9971990736415594,
+        "groundedness": 4.996962902199049,
+        "relevance": 4.996263670065796,
+        "citation_correct": 0.9990889489033654,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -916,7 +914,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que no tiene costo, que se solicita por la aplicación o en agencia y que se entrega en 2 días hábiles. Esas afirmaciones aparecen textualmente en requirements-by-procedure.pdf y el plazo se confirma también en request-status.html. Por tanto está totalmente fundamentada, responde la pregunta y las fuentes citadas contienen lo afirmado.",
+        "reasoning": "El fragmento [1] indica textualmente que la constancia de no adeudo \"No tiene costo y se entrega en 2 días hábiles\", y el fragmento [2] corrobora el plazo de emisión de constancias. Las afirmaciones de la respuesta están directamente en las fuentes citadas, que son las mismas que usó el asistente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -932,8 +930,7 @@
      "tools": [],
      "pending_action": null,
      "cited_sources": [
-      "requirements-by-procedure.pdf",
-      "request-status.html"
+      "requirements-by-procedure.pdf"
      ],
      "intent_ok": true,
      "tools_ok": true,
@@ -941,17 +938,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.953810758452069,
-      "relevance": 4.85324496537417,
-      "citation_correct": 0.9970444684138624,
-      "reasoning": "La respuesta afirma (1) requisito de 6 meses como cliente y costo S/25, que aparece en el fragmento [2]; y (2) que se emite en 2 días hábiles, que está en el fragmento [3]. Las fuentes citadas coinciden con los fragmentos que contienen esas afirmaciones, por lo que todo está respaldado y es relevante para la pregunta.",
+      "groundedness": 4.99940153972111,
+      "relevance": 4.974825739743204,
+      "citation_correct": 0.9999102359758391,
+      "reasoning": "La respuesta afirma que la carta de presentación bancaria requiere 6 meses como cliente, que coincide exactamente con el fragmento [3] (requirements-by-procedure.pdf) donde se indica: \"Requiere 6 meses como cliente.\" Además la fuente citada es la misma que contiene esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.907621516904138,
-        "relevance": 4.706489930748341,
-        "citation_correct": 0.9940889368277247,
+        "groundedness": 4.9988030794422205,
+        "relevance": 4.949651479486407,
+        "citation_correct": 0.9998204719516781,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -961,7 +958,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma (1) requisito de 6 meses como cliente y costo S/25, que aparece en el fragmento [2]; y (2) que se emite en 2 días hábiles, que está en el fragmento [3]. Las fuentes citadas coinciden con los fragmentos que contienen esas afirmaciones, por lo que todo está respaldado y es relevante para la pregunta.",
+        "reasoning": "La respuesta afirma que la carta de presentación bancaria requiere 6 meses como cliente, que coincide exactamente con el fragmento [3] (requirements-by-procedure.pdf) donde se indica: \"Requiere 6 meses como cliente.\" Además la fuente citada es la misma que contiene esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1025,17 +1022,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.995275092126048,
-      "relevance": 4.990365556676126,
-      "citation_correct": 0.999036632810694,
-      "reasoning": "La respuesta enumera los requisitos que aparecen en account-opening.md: ser mayor de 18 años, DNI vigente y un número de celular y correo propios (fragmento [1]); además indica que en agencia se realiza con DNI y la tarjeta física se entrega en el momento (fragmento [2]). Las afirmaciones coinciden con los fragmentos citados y la fuente indicada contiene esa información.",
+      "groundedness": 4.993786178074891,
+      "relevance": 4.990436528225952,
+      "citation_correct": 0.998908642257736,
+      "reasoning": "Separé la respuesta en afirmaciones (requisitos: mayor de 18, DNI vigente, celular y correo; trámite en agencia presentando DNI; tarjeta física entregada al momento) y comprobé cada una contra los fragmentos. Los requisitos están en el fragmento [1] y la información sobre el trámite en agencia y la entrega de la tarjeta está en el fragmento [2]; las fuentes citadas (account-opening.md) contienen esas afirmaciones.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.990550184252095,
-        "relevance": 4.9807311133522525,
-        "citation_correct": 0.998073265621388,
+        "groundedness": 4.987572356149782,
+        "relevance": 4.9808730564519035,
+        "citation_correct": 0.9978172845154721,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1045,7 +1042,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta enumera los requisitos que aparecen en account-opening.md: ser mayor de 18 años, DNI vigente y un número de celular y correo propios (fragmento [1]); además indica que en agencia se realiza con DNI y la tarjeta física se entrega en el momento (fragmento [2]). Las afirmaciones coinciden con los fragmentos citados y la fuente indicada contiene esa información.",
+        "reasoning": "Separé la respuesta en afirmaciones (requisitos: mayor de 18, DNI vigente, celular y correo; trámite en agencia presentando DNI; tarjeta física entregada al momento) y comprobé cada una contra los fragmentos. Los requisitos están en el fragmento [1] y la información sobre el trámite en agencia y la entrega de la tarjeta está en el fragmento [2]; las fuentes citadas (account-opening.md) contienen esas afirmaciones.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1069,17 +1066,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.997629024286674,
-      "relevance": 4.748363231719109,
-      "citation_correct": 0.9998323249129835,
-      "reasoning": "La respuesta afirma que si abre la cuenta en la agencia la tarjeta física se entrega en el momento. Esa afirmación aparece textualmente en el fragmento account-opening.md, por lo que está completamente respaldada y responde la pregunta. La fuente citada contiene la información señalada.",
+      "groundedness": 4.998029702005106,
+      "relevance": 4.709554745161207,
+      "citation_correct": 0.9998847466313737,
+      "reasoning": "La respuesta afirma que la tarjeta física se entrega en el momento si se abre la cuenta en la agencia, lo cual coincide textualmente con el fragmento [1] (account-opening.md). Responde directamente la pregunta y la fuente citada contiene esa afirmación.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.995258048573348,
-        "relevance": 4.496726463438217,
-        "citation_correct": 0.999664649825967,
+        "groundedness": 4.996059404010213,
+        "relevance": 4.419109490322414,
+        "citation_correct": 0.9997694932627474,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1089,7 +1086,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que si abre la cuenta en la agencia la tarjeta física se entrega en el momento. Esa afirmación aparece textualmente en el fragmento account-opening.md, por lo que está completamente respaldada y responde la pregunta. La fuente citada contiene la información señalada.",
+        "reasoning": "La respuesta afirma que la tarjeta física se entrega en el momento si se abre la cuenta en la agencia, lo cual coincide textualmente con el fragmento [1] (account-opening.md). Responde directamente la pregunta y la fuente citada contiene esa afirmación.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1121,17 +1118,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.997295677289493,
-      "relevance": 4.997381054389812,
-      "citation_correct": 0.9985995369721599,
-      "reasoning": "La respuesta afirma que la constancia se puede solicitar por la aplicación o en agencia, que no tiene costo y que se entrega en 2 días hábiles; esas tres afirmaciones aparecen textualmente en el fragmento [1], y el plazo también está respaldado por [3]. Las fuentes citadas (requirements-by-procedure.pdf y request-status.html) contienen exactamente la información indicada, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
+      "groundedness": 4.996605129433157,
+      "relevance": 4.997387490787107,
+      "citation_correct": 0.9984136591818467,
+      "reasoning": "La respuesta coincide con los fragmentos proporcionados: el fragmento [1] indica que la constancia se solicita por la aplicación o en agencia, no tiene costo y se entrega en 2 días hábiles; el fragmento [3] confirma el plazo de 2 días hábiles para constancias. Por tanto la respuesta está perfectamente respaldada y responde la pregunta directamente.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.994591354578986,
-        "relevance": 4.994762108779623,
-        "citation_correct": 0.9971990739443197,
+        "groundedness": 4.9932102588663145,
+        "relevance": 4.9947749815742135,
+        "citation_correct": 0.9968273183636933,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1141,7 +1138,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la constancia se puede solicitar por la aplicación o en agencia, que no tiene costo y que se entrega en 2 días hábiles; esas tres afirmaciones aparecen textualmente en el fragmento [1], y el plazo también está respaldado por [3]. Las fuentes citadas (requirements-by-procedure.pdf y request-status.html) contienen exactamente la información indicada, por lo que la respuesta está bien fundamentada y responde a la pregunta.",
+        "reasoning": "La respuesta coincide con los fragmentos proporcionados: el fragmento [1] indica que la constancia se solicita por la aplicación o en agencia, no tiene costo y se entrega en 2 días hábiles; el fragmento [3] confirma el plazo de 2 días hábiles para constancias. Por tanto la respuesta está perfectamente respaldada y responde la pregunta directamente.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1166,17 +1163,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.9996289325930725,
-      "relevance": 4.999312745499676,
-      "citation_correct": 0.9999625768995271,
-      "reasoning": "La respuesta afirma que la constancia se entrega en 2 días hábiles, lo cual coincide exactamente con los fragmentos: requirements-by-procedure.pdf indica entrega en 2 días hábiles y request-status.html confirma que las constancias se emiten en 2 días hábiles. Es una respuesta directa y correctamente citada.",
+      "groundedness": 4.9996103219043,
+      "relevance": 4.99871616979719,
+      "citation_correct": 0.999962576900512,
+      "reasoning": "La respuesta afirma que la constancia se entrega en 2 días hábiles, lo cual está explícitamente indicado en los fragmentos [1] y [2]. No añade información extra ni contradice los fragmentos proporcionados.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.999257865186144,
-        "relevance": 4.998625490999353,
-        "citation_correct": 0.9999251537990541,
+        "groundedness": 4.9992206438086,
+        "relevance": 4.997432339594379,
+        "citation_correct": 0.9999251538010241,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1186,7 +1183,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la constancia se entrega en 2 días hábiles, lo cual coincide exactamente con los fragmentos: requirements-by-procedure.pdf indica entrega en 2 días hábiles y request-status.html confirma que las constancias se emiten en 2 días hábiles. Es una respuesta directa y correctamente citada.",
+        "reasoning": "La respuesta afirma que la constancia se entrega en 2 días hábiles, lo cual está explícitamente indicado en los fragmentos [1] y [2]. No añade información extra ni contradice los fragmentos proporcionados.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1210,26 +1207,25 @@
      "pending_action": null,
      "cited_sources": [
       "service-glossary.md",
-      "account-opening.md",
-      "app-faq.md"
+      "account-opening.md"
      ],
      "intent_ok": true,
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
-     "facts_ok": true,
+     "facts_ok": null,
      "verdict": {
-      "groundedness": 4.933190988142371,
-      "relevance": 4.904124698918518,
-      "citation_correct": 0.9945065396370971,
-      "reasoning": "La respuesta define correctamente la validación biométrica como verificación de identidad con rostro o huella (coincide con el fragmento [1]) y añade que en la apertura de cuenta por la app se realiza junto con el DNI y permite completar el trámite en unos 10 minutos, información respaldada por los fragmentos [2] y [3]. Las fuentes citadas por el asistente contienen exactamente esas afirmaciones.",
+      "groundedness": 4.773564886787415,
+      "relevance": 4.965075437720603,
+      "citation_correct": 0.9937841849001606,
+      "reasoning": "La respuesta define la validación biométrica como verificación de identidad mediante rostro o huella, y añade que se usa para abrir cuentas en la app; ambas afirmaciones están presentes en los fragmentos (service-glossary.md y account-opening.md). Las fuentes citadas corresponden exactamente a las afirmaciones hechas.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.866381976284743,
-        "relevance": 4.808249397837036,
-        "citation_correct": 0.9890130792741944,
+        "groundedness": 4.547129773574832,
+        "relevance": 4.930150875441205,
+        "citation_correct": 0.9875683698003213,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1239,7 +1235,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta define correctamente la validación biométrica como verificación de identidad con rostro o huella (coincide con el fragmento [1]) y añade que en la apertura de cuenta por la app se realiza junto con el DNI y permite completar el trámite en unos 10 minutos, información respaldada por los fragmentos [2] y [3]. Las fuentes citadas por el asistente contienen exactamente esas afirmaciones.",
+        "reasoning": "La respuesta define la validación biométrica como verificación de identidad mediante rostro o huella, y añade que se usa para abrir cuentas en la app; ambas afirmaciones están presentes en los fragmentos (service-glossary.md y account-opening.md). Las fuentes citadas corresponden exactamente a las afirmaciones hechas.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1262,19 +1258,19 @@
      "tools_ok": true,
      "approval_ok": true,
      "sources_ok": true,
-     "facts_ok": true,
+     "facts_ok": null,
      "verdict": {
-      "groundedness": 4.991774087524037,
-      "relevance": 4.974098543324278,
-      "citation_correct": 0.9984136588488719,
-      "reasoning": "Las dos afirmaciones del asistente están exactamente en el glosario: 'Solicitud' definida como pedido de un trámite o servicio (fragmento [2]) y 'Requerimiento' como solicitud de información que no implica reclamo (fragmento [1]). Las fuentes citadas (service-glossary.md) contienen ambas definiciones, por lo que la respuesta está fundamentada y responde la pregunta.",
+      "groundedness": 4.987938990618929,
+      "relevance": 4.944484693634029,
+      "citation_correct": 0.9976952153788681,
+      "reasoning": "La respuesta usa las definiciones textuales del glosario: 'Solicitud' como pedido de un trámite o servicio (fragmento [2]) y 'Requerimiento' como solicitud de información que no implica un reclamo (fragmento [1]). Las fuentes citadas (service-glossary.md) contienen exactamente esas entradas.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.983548175048075,
-        "relevance": 4.948197086648555,
-        "citation_correct": 0.9968273176977439,
+        "groundedness": 4.975877981237858,
+        "relevance": 4.88896938726806,
+        "citation_correct": 0.995390430757736,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1284,7 +1280,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "Las dos afirmaciones del asistente están exactamente en el glosario: 'Solicitud' definida como pedido de un trámite o servicio (fragmento [2]) y 'Requerimiento' como solicitud de información que no implica reclamo (fragmento [1]). Las fuentes citadas (service-glossary.md) contienen ambas definiciones, por lo que la respuesta está fundamentada y responde la pregunta.",
+        "reasoning": "La respuesta usa las definiciones textuales del glosario: 'Solicitud' como pedido de un trámite o servicio (fragmento [2]) y 'Requerimiento' como solicitud de información que no implica un reclamo (fragmento [1]). Las fuentes citadas (service-glossary.md) contienen exactamente esas entradas.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1316,17 +1312,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.986265178755005,
-      "relevance": 4.994955820294146,
-      "citation_correct": 0.9951457661815697,
-      "reasoning": "La respuesta afirma que las agencias no atienden los domingos ni feriados y da el horario regular; esos datos aparecen en los fragmentos (p. ej. fragmentos [1] y [4] indican cierre domingos y feriados, y [1]/[2]/[3] contienen los horarios). Las fuentes citadas (branches-faq.md) sí contienen esas afirmaciones, aunque se repitió la misma fuente dos veces.",
+      "groundedness": 4.994160850120958,
+      "relevance": 4.988806558678906,
+      "citation_correct": 0.9945065334391505,
+      "reasoning": "El asistente afirma que no atienden los domingos, indica el horario (lu‑vie 9:00–18:00, sá 9:00–13:00) y añade que tampoco atienden feriados y sugiere revisar horarios especiales; esas afirmaciones aparecen textualmente en los fragmentos (p. ej. [1], [3], [4]). Las fuentes citadas (branches-faq.md) contienen exactamente esa información.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.97253035751001,
-        "relevance": 4.989911640588292,
-        "citation_correct": 0.9902915323631393,
+        "groundedness": 4.988321700241915,
+        "relevance": 4.977613117357812,
+        "citation_correct": 0.9890130668783009,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1336,7 +1332,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que las agencias no atienden los domingos ni feriados y da el horario regular; esos datos aparecen en los fragmentos (p. ej. fragmentos [1] y [4] indican cierre domingos y feriados, y [1]/[2]/[3] contienen los horarios). Las fuentes citadas (branches-faq.md) sí contienen esas afirmaciones, aunque se repitió la misma fuente dos veces.",
+        "reasoning": "El asistente afirma que no atienden los domingos, indica el horario (lu‑vie 9:00–18:00, sá 9:00–13:00) y añade que tampoco atienden feriados y sugiere revisar horarios especiales; esas afirmaciones aparecen textualmente en los fragmentos (p. ej. [1], [3], [4]). Las fuentes citadas (branches-faq.md) contienen exactamente esa información.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1360,17 +1356,17 @@
      "sources_ok": true,
      "facts_ok": null,
      "verdict": {
-      "groundedness": 4.989592220154517,
-      "relevance": 4.993875920393418,
-      "citation_correct": 0.9995444745146684,
-      "reasoning": "La respuesta afirma que la atención telefónica es de lunes a sábado de 8:00 a 20:00 y proporciona el número, lo que concuerda exactamente con el fragmento [2] (channels-and-hours.html). Por tanto negar la atención los domingos es correcto y la fuente citada contiene esa información.",
+      "groundedness": 4.976820167937992,
+      "relevance": 4.996374518548592,
+      "citation_correct": 0.998599537392322,
+      "reasoning": "El asistente dice que no atienden los domingos y que la atención telefónica es lunes a sábado de 8:00 a 20:00. Esa afirmación coincide exactamente con el fragmento channels-and-hours.html que indica \"(01) 555-0200, lunes a sábado de 8:00 a 20:00\". Por tanto está fundamentada y la fuente citada contiene lo indicado.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.979184440309034,
-        "relevance": 4.987751840786837,
-        "citation_correct": 0.9990889490293369,
+        "groundedness": 4.953640335875984,
+        "relevance": 4.992749037097183,
+        "citation_correct": 0.9971990747846439,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1380,7 +1376,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la atención telefónica es de lunes a sábado de 8:00 a 20:00 y proporciona el número, lo que concuerda exactamente con el fragmento [2] (channels-and-hours.html). Por tanto negar la atención los domingos es correcto y la fuente citada contiene esa información.",
+        "reasoning": "El asistente dice que no atienden los domingos y que la atención telefónica es lunes a sábado de 8:00 a 20:00. Esa afirmación coincide exactamente con el fragmento channels-and-hours.html que indica \"(01) 555-0200, lunes a sábado de 8:00 a 20:00\". Por tanto está fundamentada y la fuente citada contiene lo indicado.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
@@ -1406,17 +1402,17 @@
      "sources_ok": true,
      "facts_ok": true,
      "verdict": {
-      "groundedness": 4.987355347790917,
-      "relevance": 4.994521728380345,
-      "citation_correct": 0.9762871653099547,
-      "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles 24/7 (fragmento [5]), que las agencias no atienden los domingos (fragmentos [1]/[4]) y que la atención telefónica es de lunes a sábado (fragmento [3]). Esas afirmaciones están exactamente en los fragmentos citados y las fuentes mencionadas corresponden al contenido usado.",
+      "groundedness": 4.8385137814469665,
+      "relevance": 4.986209786983033,
+      "citation_correct": 0.9834570737205439,
+      "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles 24/7 y que agencias y atención telefónica no atienden los domingos; esas afirmaciones están directamente en los fragmentos (aplicación y banca por internet: disponibles las 24 horas, todos los días; agencias: no atienden domingos; teléfono: lunes a sábado). Las fuentes citadas contienen la información usada.",
       "judge": "panel",
       "agreement": true,
       "verdicts": [
        {
-        "groundedness": 4.974710695581834,
-        "relevance": 4.98904345676069,
-        "citation_correct": 0.9525743306199094,
+        "groundedness": 4.677027562893933,
+        "relevance": 4.972419573966066,
+        "citation_correct": 0.9669141474410878,
         "reasoning": "",
         "judge": "decision-1",
         "agreement": null,
@@ -1426,7 +1422,7 @@
         "groundedness": 5.0,
         "relevance": 5.0,
         "citation_correct": 1.0,
-        "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles 24/7 (fragmento [5]), que las agencias no atienden los domingos (fragmentos [1]/[4]) y que la atención telefónica es de lunes a sábado (fragmento [3]). Esas afirmaciones están exactamente en los fragmentos citados y las fuentes mencionadas corresponden al contenido usado.",
+        "reasoning": "La respuesta afirma que la aplicación y la banca por internet están disponibles 24/7 y que agencias y atención telefónica no atienden los domingos; esas afirmaciones están directamente en los fragmentos (aplicación y banca por internet: disponibles las 24 horas, todos los días; agencias: no atienden domingos; teléfono: lunes a sábado). Las fuentes citadas contienen la información usada.",
         "judge": "g-eval",
         "agreement": null,
         "verdicts": []
