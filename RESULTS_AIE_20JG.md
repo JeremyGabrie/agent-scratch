@@ -401,3 +401,49 @@ Primero optimizaría las llamadas a Foundry - chat, que acumulan el mayor tiempo
 ### Conclusión
 
 La instrumentación permitió observar las latencias por intención, el consumo de tokens, las dependencias y los errores del agente desplegado. El saludo fue el turno más rápido (4328 ms), mientras que la consulta con `get_request_status` registró la mayor latencia (26887 ms) y evidenció un fallo del servicio bancario. El error controlado `not_found` también quedó registrado y puede localizarse mediante su `operation_Id`, aunque corresponde a un evento `chat.decision` y no a un turno conversacional. El Workbook facilita identificar dónde se concentra el tiempo y qué tools fallan; queda pendiente validar la agregación de tokens antes de utilizarla como métrica de consumo.
+# Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-10`. Dominio: `support` (`DOMAIN` de la configuración). Juez: panel (`decision-1` y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---:|---:|---:|---:|---:|
+| Tu rama (paso 8) | No consta la salida de esta corrida | No consta | No consta | No consta | No consta |
+| Tu conversación, `support-AIE20JG` (paso 9, tras ajustar la prueba) | 1/1 (100 %) | 2/2 (100 %) | 2 / 0 | 100 % | 2 772 / 1 057 |
+| Reporte del equipo (paso 11.2, tras ajustar la prueba) | 13/14 (93 %) | 34/35 (97 %) | 26 / 0 | 100 % | 62 162 / 30 289 |
+
+Antes de ajustar la prueba, la corrida aislada de `support-AIE20JG` pasó 1/2 turnos y tuvo una disputa en el segundo. La nueva corrida aislada pasó 2/2 turnos sin disputas; el reporte del equipo confirmó el mismo resultado.
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---:|---:|---|---|---|
+| `support-c01` | 2/2 | 0 | Ninguno | Sin falla observada | Reporte del equipo; detalle en `data/eval/support-conversations-20261203-170949.json` |
+| `support-c02` | 2/2 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-c03` | 2/2 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-c04` | 3/3 | 0 | Ninguno | Sin falla observada | Mismo detalle; acción aprobada |
+| `support-c05` | 2/2 | 0 | Ninguno | Sin falla observada | Mismo detalle; acción rechazada |
+| `support-c06` | 3/3 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-c07` | 3/3 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-c08` | 2/2 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-c09` | 1/2 | 0 | Turno 1: intención `NO` | Pendiente de contrastar el caso y la trayectoria; el agente devolvió `product_question` para un turno esperado como `out_of_scope` | Fila `support-c09 1` de la corrida; detalle en `data/eval/support-conversations-20261203-170949.json` |
+| `support-c10` | 4/4 | 0 | Ninguno | Sin falla observada | Mismo detalle |
+| `support-AIE20JG` | 2/2 | 0 | Ninguno | Prueba ajustada: se mejoró el mensaje; el agente no cambió | Corrida aislada en `data/eval/support-conversations-20261203-220159.json` y dos filas `pasa` en el reporte del equipo |
+
+Además de las conversaciones de la plantilla, el reporte del equipo incluyó `support-AIE16FL` (3/3), `support-AIE30RS` (2/2) y `support-AIE38DH` (3/3). Las 14 conversaciones suman 35 turnos.
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11.2) | `ok: el reporte de support corresponde al código y pasa el umbral (93%)` |
+| Job `evaluate` del PR a `main` (paso 11.3) | `ok: el reporte de support corresponde al código y pasa el umbral (93%)`, tras ejecutar `uv run eval --check --fail-under 0.8` sobre el commit `a5f8eb89b6b00841d5ec8f3804dcff6bb0adbe2c` |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Cambié la prueba y mejoré el mensaje de `support-AIE20JG` para que la consulta solicitara datos respaldados por el corpus. No modifiqué el agente. La primera ejecución aislada había pasado 1/2 turnos: el segundo quedó en disputa porque la documentación no especificaba el requisito que preguntaba el mensaje. Tras reformular la consulta, la nueva ejecución aislada pasó 2/2 turnos con 100 % de acuerdo entre los jueces. El reporte del equipo confirmó que ambos turnos pasaban.
+
+El ejemplo de caso de pregunta suelta proporcionado por separado consulta por la carta de presentación bancaria: el documento esperado es `requirements-by-procedure.pdf` y los datos clave son `6 meses como cliente` y `S/ 25`. Su estructura (`question`, `type`, `history`) corresponde al *golden set* de una pregunta; no se contabiliza como un tercer turno de `support-AIE20JG`.
+
+### Conclusión
+
+El reporte del equipo pasó el umbral: 13 de 14 conversaciones completas (93 %) y 34 de 35 turnos (97 %). Los 26 turnos juzgados no registraron disputas y los jueces tuvieron 100 % de acuerdo. La ejecución aislada de `support-AIE20JG` pasó 1/1 conversación y 2/2 turnos tras reformular la prueba, sin cambiar el agente. El job `evaluate` confirmó que el reporte corresponde al código y supera el umbral del 80 %. Sigue pendiente revisar el turno 1 de `support-c09`, cuyo control de intención figura en `NO`, y confirmar con su trayectoria si se debe ajustar el caso o el comportamiento del agente.
