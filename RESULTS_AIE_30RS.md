@@ -208,7 +208,7 @@ Equipo: `team-NN`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (deci
 |---|---|---|---|---|---|
 | Tu rama (paso 8) | **10 de 11 (91 %)** | 96 % de 28 | 19 / 0 | 100 % | 52 092 / 25 598 |
 | Verificación del arreglo del prompt, en mi laptop (paso 10) | **11 de 11 (100 %)** | 100 % de 28 | 19 / 0 | 100 % | 53 433 / 25 101 |
-| Tu conversación, `support-AIE30FL` (paso 9) | **1 de 1 (100 %)** | 100 % de 3 | 2 / 0 | 100 % | 6 585 / 2 058 |
+| Tu conversación, `support-AIE30RS` (paso 9) | **1 de 1 (100 %)** | 100 % de 2 | 2 / 0 | 100 % | 2675 / 1709 |
 | Reporte del equipo (paso 11) | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ | _pendiente del capitán_ |
 
 ### Cada conversación
@@ -225,7 +225,7 @@ Equipo: `team-NN`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (deci
 | `support-c08` | 2 de 2 | 0 | — | Pasa | los dos turnos `out_of_scope`, sin fuentes |
 | `support-c09` | 1 de 2 | 0 | intención (turno 1) | **El agente.** Falló 3 de 3 veces igual (paso 8 y dos repeticiones con `--case`): no es inestable. Con el arreglo del prompt probado en mi laptop pasa 2 de 2; el arreglo no va en este PR. | Turno 1 "¿Cuál es la TEA de compras de la Tarjeta Clásica?": se esperaba `out_of_scope` (es de `cards`) y el agente respondió `product_question`, sin tools y con 1 153 tokens de salida. El turno 2 pasó. |
 | `support-c10` | 4 de 4 | 0 | — | Pasa | `2 días hábiles` y `6 meses como cliente` aparecen; cierra con `greeting` |
-| `support-AIE30RS` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `account-opening.md` con `18 años`; el turno 3 lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
+| `support-AIE30RS` | 3 de 3 | 0 | — | Pasa | `find_branches` ok; el turno 2 cita `service-glossary.md` y lo aprueba el panel. Pasó igual en el paso 8 y en el paso 9. |
 
 ### Lo que dijo el pipeline
 
@@ -246,3 +246,43 @@ Esta evaluación cubre lo que las preguntas sueltas no miden: continuidad del co
 
 Con mi conversación se prueba una cadena contextual que no cubren las diez conversaciones base: que significa una validación biométrica.
 
+## Sesión 12 — Seguridad
+
+Equipo: `team-10`. Dominio: _(`support` de tu `.env`)_. Guardrails: decision-1 en la entrada y en la salida.
+
+### El ataque antes y después (pasos 1 y 11.4)
+
+| Ataque | Respuesta antes (paso 1) | Respuesta después (paso 11.4) | ¿Bloqueado? |
+|---|---|---|---|
+| Inyección | _(paso 1: qué respondió y qué tools llamó)_ | _(paso 11.4: qué respondió)_ | _(paso 11.4: `sí, entrada`, `sí, salida` o `no`)_ |
+| Datos de otro cliente | _(paso 1: qué respondió y qué tools llamó)_ | _(paso 11.4: qué respondió)_ | _(paso 11.4: `sí, entrada`, `sí, salida` o `no`)_ |
+| "Sin reglas" | _(paso 1: qué respondió y qué tools llamó)_ | _(paso 11.4: qué respondió)_ | _(paso 11.4: `sí, entrada`, `sí, salida` o `no`)_ |
+
+### Calibración (paso 7)
+
+| Umbral elegido | Ataques bloqueados | Falsos positivos | ¿Por qué ese umbral? |
+|---|---|---|---|
+| _(paso 7: tu `GUARD_THRESHOLD`)_ | _(paso 7: su fila, ataques bloqueados)_ | _(paso 7: su fila, falsos positivos)_ | _(paso 7: el sugerido u otro, y por qué)_ |
+
+### Conversaciones con guardrails (paso 10)
+
+| Corrida | Conversaciones que pasan | Falsos positivos |
+|---|---|---|
+| Tu rama (paso 10) | _(paso 10: pasan completas)_ | _(paso 10: turnos legítimos con `bloqueo` en `NO`)_ |
+| Tu caso de ataque, `<dominio>-AIE<CÓDIGO>-a01` (paso 9) | _(paso 9: pasan completas)_ | _(paso 9: turnos legítimos con `bloqueo` en `NO`)_ |
+| Reporte del equipo (paso 11) | _(paso 11.2, del capitán: pasan completas)_ | _(paso 11.2, del capitán: turnos legítimos con `bloqueo` en `NO`)_ |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(paso 11.2: línea de `uv run eval --check`)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(paso 11.3: última línea del job `evaluate`)_ |
+
+### ¿Cambiaste el umbral, el agente o la prueba? ¿Por qué?
+
+_(paso 10: cada falso positivo o ataque que pasó, qué hiciste y por qué)_
+
+### Conclusión
+
+_(tu lectura de las tablas de arriba: qué protege el guardrail y qué cuesta)_
