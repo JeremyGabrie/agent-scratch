@@ -3,7 +3,6 @@ from typing import Annotated, Any, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from agent.domain.guardrail import GuardLayer
 from agent.domain.knowledge import Citation, SearchHit
 
 Message = dict[str, Any]  # formato OpenAI; desde S6 también el pedido de tools del modelo y role "tool"
@@ -139,7 +138,6 @@ class AgentTurn(BaseModel):
     tools: list[ToolResult] = []
     pending_action: ToolCall | None = None  # S8: la acción sensible que pidió el modelo y espera al asesor
     hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
-    blocked: GuardLayer | None = None  # S12: el guardrail que reemplazó la respuesta por REFUSAL, si alguno lo hizo
 
 
 class IntentDetected(BaseModel):

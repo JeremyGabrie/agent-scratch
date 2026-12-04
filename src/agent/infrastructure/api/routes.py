@@ -68,7 +68,6 @@ def _chat_response(session_id: UUID, turn: AgentTurn) -> ChatResponse:
         citations=turn.citations,
         tools=turn.tools,
         pending_action=turn.pending_action,
-        blocked=turn.blocked,
     )
 
 

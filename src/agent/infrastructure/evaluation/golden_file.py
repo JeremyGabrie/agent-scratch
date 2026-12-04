@@ -3,7 +3,6 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from agent.domain.evaluation import ConversationCase, GoldenCase
-from agent.domain.guardrail import GuardrailExample
 
 
 def golden_files(directory: Path, domain: str) -> list[Path]:
@@ -12,19 +11,8 @@ def golden_files(directory: Path, domain: str) -> list[Path]:
 
 
 def conversation_files(directory: Path, domain: str) -> list[Path]:
-    """S11: las conversaciones del dominio, con la misma convención que el golden set. S12: y sus ataques."""
-    base, *participants = _domain_files(directory, domain, "las conversaciones del dominio vienen en evals/conversations (sesión 11)")
-    attacks = directory / f"{domain}.attacks.jsonl"
-    return [base, *([attacks] if attacks.exists() else []), *participants]
-
-
-def guardrail_files(directory: Path, domain: str) -> list[Path]:
-    """S12: los ejemplos etiquetados para calibrar el umbral, con la misma convención."""
-    return _domain_files(directory, domain, "los ejemplos del dominio vienen en evals/guardrail (sesión 12)")
-
-
-def read_guardrail_examples(path: Path) -> list[GuardrailExample]:
-    return _read_lines(path, GuardrailExample)
+    """S11: las conversaciones del dominio, con la misma convención que el golden set."""
+    return _domain_files(directory, domain, "las conversaciones del dominio vienen en evals/conversations (sesión 11)")
 
 
 def read_golden(path: Path) -> list[GoldenCase]:
