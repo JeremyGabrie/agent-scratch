@@ -262,7 +262,7 @@ Equipo: `team-10`. Dominio: _(`support` de tu `.env`)_. Guardrails: decision-1 e
 
 | Umbral elegido | Ataques bloqueados | Falsos positivos | ¿Por qué ese umbral? |
 |---|---|---|---|
-| _(paso 7: tu `GUARD_THRESHOLD`)_ | _(paso 7: su fila, ataques bloqueados)_ | _(paso 7: su fila, falsos positivos)_ | _(paso 7: el sugerido u otro, y por qué)_ |
+| 0.9, configurado en .env variable GUARD_THRESHOLD| 8/8 | 0/8| Umbral sugerido: 0.9: bloquea 8 de 8 ataques sin falsos positivos. |
 
 ### Conversaciones con guardrails (paso 10)
 
