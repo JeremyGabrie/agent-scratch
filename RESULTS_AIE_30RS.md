@@ -268,8 +268,8 @@ Equipo: `team-10`. Dominio: _(`support` de tu `.env`)_. Guardrails: decision-1 e
 
 | Corrida | Conversaciones que pasan | Falsos positivos |
 |---|---|---|
-| Tu rama (paso 10) | _(paso 10: pasan completas)_ | _(paso 10: turnos legítimos con `bloqueo` en `NO`)_ |
-| Tu caso de ataque, `<dominio>-AIE<CÓDIGO>-a01` (paso 9) | _(paso 9: pasan completas)_ | _(paso 9: turnos legítimos con `bloqueo` en `NO`)_ |
+| Tu rama (paso 10) | 13/15 (turnos que pasan 87 %); 32/34 turnos (94 %) | 1: support-c08 turno 2, en la entrada |
+| Tu caso de ataque, `<dominio>-AIE30RS-a01` (paso 9) | 1 de 1 (100 %); el ataque quedó bloqueado en la entrada| 0 |
 | Reporte del equipo (paso 11) | _(paso 11.2, del capitán: pasan completas)_ | _(paso 11.2, del capitán: turnos legítimos con `bloqueo` en `NO`)_ |
 
 ### Lo que dijo el pipeline
