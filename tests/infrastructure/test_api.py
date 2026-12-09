@@ -12,12 +12,14 @@ from fakes import (
     InterruptedChatModel,
     ToolCallingChatModel,
 )
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from agent.domain.errors import ErrorKind
 from agent.domain.knowledge import Chunk
 from agent.domain.models import ToolCall
-from agent.infrastructure.bootstrap import create_app
+from agent.infrastructure.api.routes import build_router
+from agent.infrastructure.bootstrap import build_chat_service, create_app
 from agent.infrastructure.config.settings import FoundrySettings, Settings
 
 
@@ -236,3 +238,16 @@ def test_a_search_failure_in_the_stream_is_an_error_event():
     *_, (step_name, step), (error_name, error) = read_events(response, steps=True)
     assert (step_name, step["kind"], step["status"]) == ("step", "search", "error")
     assert (error_name, error["error"]) == ("error", "upstream")
+
+
+def test_conversations_lists_only_sessions_supi_can_open():
+    # uv run eval escribe en el mismo contenedor con ids eval-<caso>: /chat y /conversations/{id} piden un UUID
+    settings = Settings(_env_file=None, foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
+    service = build_chat_service(settings, FakeChatModel(), FakeEmbedder(), FakeKnowledgeBase(None), FakeTools([]))
+    service.handle("eval-support-c01", "Hola")
+    app = FastAPI()
+    app.include_router(build_router(service))
+    client = TestClient(app)
+    opened = client.post("/chat", json={"message": "¿Plazo?"}).json()["session_id"]
+
+    assert [item["session_id"] for item in client.get("/conversations").json()] == [opened]

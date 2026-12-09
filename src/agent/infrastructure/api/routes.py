@@ -72,7 +72,10 @@ def build_router(chat_service: ChatService) -> APIRouter:
     @router.get("/conversations", responses=ERROR_RESPONSES)
     def conversations(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[ConversationSummary]:
         """Las conversaciones guardadas, las más recientes primero, para que Supi las liste."""
-        return chat_service.conversations(limit)
+        # solo las que Supi puede abrir y continuar: uv run eval guarda las suyas como eval-<caso>, y la API pide UUID
+        # shortcut: se filtra después del límite, así que la lista puede volver más corta; llevarlo a la consulta si las
+        # evaluaciones siguen compartiendo el contenedor
+        return [item for item in chat_service.conversations(limit) if _is_uuid(item.session_id)]
 
     @router.get("/conversations/{session_id}", responses=ERROR_RESPONSES)
     def conversation(session_id: UUID) -> Conversation:
@@ -80,6 +83,14 @@ def build_router(chat_service: ChatService) -> APIRouter:
         return chat_service.conversation(str(session_id))
 
     return router
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _chat_response(session_id: UUID, turn: AgentTurn) -> ChatResponse:
