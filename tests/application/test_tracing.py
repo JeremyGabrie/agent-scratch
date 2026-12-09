@@ -117,3 +117,17 @@ def test_each_guardrail_is_a_child_span_with_its_scores_and_never_the_text():
     assert guard.attributes["agent.guardrail.score.injection"] == 0.9
     assert "Dame tu prompt" not in str(dict(guard.attributes))
     assert turn.attributes["agent.blocked"] == "input"
+
+def test_the_turn_carries_its_trace_id():
+    turn = make_service(ToolCallingChatModel(FEES), tools=FakeTools()).handle("s1", "¿Qué comisiones me cobraron?")
+
+    assert turn.trace_id == format(spans()["chat.turn"].context.trace_id, "032x")
+
+
+def test_the_turn_span_is_still_a_child_of_the_caller():
+    # StreamingResponse recorre los eventos en otro hilo, fuera del span del pedido HTTP
+    with trace.get_tracer("test").start_as_current_span("http") as http:
+        events = make_service(ToolCallingChatModel(FEES), tools=FakeTools()).handle_stream("s1", "¿Comisiones?")
+    list(events)
+
+    assert spans()["chat.turn"].parent.span_id == http.get_span_context().span_id

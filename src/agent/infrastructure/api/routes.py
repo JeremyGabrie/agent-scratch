@@ -16,6 +16,7 @@ from agent.domain.models import (
     Conversation,
     ConversationSummary,
     IntentDetected,
+    Step,
     ToolCall,
     ToolResult,
     TurnEvent,
@@ -54,10 +55,11 @@ def build_router(chat_service: ChatService) -> APIRouter:
 
     @router.post("/chat/stream", responses=ERROR_RESPONSES, response_class=StreamingResponse)
     def chat_stream(chat_request: ChatRequest) -> StreamingResponse:
-        """La misma conversación que /chat, en Server-Sent Events: start, tool_call y tool_result por cada tool, intent,
-        delta…, y al final end o error."""
+        """La misma conversación que /chat, en Server-Sent Events: start, step por cada paso del agente (en vivo),
+        tool_call y tool_result por cada tool, intent, delta…, y al final end o error."""
         session_id = chat_request.session_id or uuid4()
-        # reescribir y buscar ocurren en esta línea: si fallan, la API responde con su código HTTP como en /chat
+        # todo el turno corre dentro del streaming, para que los pasos salgan en vivo: si reescribir o buscar fallan,
+        # el 200 ya salió y la falla llega como evento error (/chat sí responde con su código HTTP)
         events = chat_service.handle_stream(str(session_id), chat_request.message)
         return StreamingResponse(_server_sent_events(session_id, events), media_type="text/event-stream")
 
@@ -90,6 +92,8 @@ def _chat_response(session_id: UUID, turn: AgentTurn) -> ChatResponse:
         tools=turn.tools,
         pending_action=turn.pending_action,
         blocked=turn.blocked,
+        trace_id=turn.trace_id,
+        steps=turn.steps,
     )
 
 
@@ -98,6 +102,8 @@ def _server_sent_events(session_id: UUID, events: Iterator[TurnEvent]) -> Iterat
     try:
         for event in events:
             match event:
+                case Step():
+                    yield _event("step", event.model_dump(mode="json"))
                 case ToolCall():
                     yield _event("tool_call", event.model_dump(mode="json"))
                 case ToolResult(call=call):

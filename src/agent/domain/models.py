@@ -131,18 +131,6 @@ class ToolRequest(BaseModel):
     usage: Usage
 
 
-class AgentTurn(BaseModel):
-    """Resultado de un turno, con las fuentes que citó, las tools que usó y la acción que espera al asesor."""
-
-    reply: AgentReply
-    usage: Usage
-    citations: list[Citation] = []
-    tools: list[ToolResult] = []
-    pending_action: ToolCall | None = None  # S8: la acción sensible que pidió el modelo y espera al asesor
-    hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
-    blocked: GuardLayer | None = None  # S12: el guardrail que reemplazó la respuesta por REFUSAL, si alguno lo hizo
-
-
 class StepKind(StrEnum):
     """Las etapas de un turno que se muestran mientras el agente trabaja."""
 
@@ -169,6 +157,20 @@ class Step(BaseModel):
     status: StepStatus
     detail: str = ""  # solo metadatos: cuántos fragmentos, el nombre de la tool. Nunca texto del cliente ni datos
     duration_ms: int | None = None  # None mientras está running
+
+
+class AgentTurn(BaseModel):
+    """Resultado de un turno, con las fuentes que citó, las tools que usó y la acción que espera al asesor."""
+
+    reply: AgentReply
+    usage: Usage
+    citations: list[Citation] = []
+    tools: list[ToolResult] = []
+    pending_action: ToolCall | None = None  # S8: la acción sensible que pidió el modelo y espera al asesor
+    hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
+    blocked: GuardLayer | None = None  # S12: el guardrail que reemplazó la respuesta por REFUSAL, si alguno lo hizo
+    trace_id: str | None = None  # el trace de OpenTelemetry del turno: su operation_Id en App Insights
+    steps: list[Step] = []  # el estado final de cada paso, en el orden en que empezaron
 
 
 TITLE_CHARS = 80

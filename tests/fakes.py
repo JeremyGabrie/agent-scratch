@@ -242,3 +242,25 @@ class FakeCosmosContainer:
             row["questions"] = [message["content"] for message in item["messages"] if message["role"] == "user"]
             rows.append(row)
         return rows
+
+
+class FailingKnowledgeBase(FakeKnowledgeBase):
+    """La búsqueda falla como un Azure AI Search caído."""
+
+    def search(self, text: str, vector: list[float], top_k: int) -> list[SearchHit]:
+        raise AgentError(ErrorKind.UPSTREAM, "falla simulada de la búsqueda")
+
+
+def without_steps(events) -> list:
+    """Los eventos del turno sin los pasos en vivo: para los tests que miran el orden de lo demás."""
+    from agent.domain.models import Step
+
+    return [event for event in events if not isinstance(event, Step)]
+
+
+def final_steps(events) -> list:
+    """El último estado de cada paso, en el orden en que empezaron."""
+    from agent.domain.models import Step
+
+    last = {event.id: event for event in events if isinstance(event, Step)}
+    return [last[step_id] for step_id in sorted(last)]
