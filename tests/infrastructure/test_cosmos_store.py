@@ -1,26 +1,13 @@
+import copy
+
 import pytest
-from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
+from azure.cosmos.exceptions import CosmosHttpResponseError
+
+from fakes import FakeCosmosContainer as FakeContainer
 
 from agent.domain.errors import AgentError, ErrorKind
 from agent.domain.models import ToolCall
 from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
-
-
-class FakeContainer:
-    """The part of ContainerProxy the store uses, with the items in a dict keyed by (partition, id)."""
-
-    def __init__(self) -> None:
-        self.items: dict[tuple[str, str], dict] = {}
-
-    def read_item(self, item: str, partition_key: str) -> dict:
-        try:
-            return self.items[(partition_key, item)]
-        except KeyError:
-            raise CosmosResourceNotFoundError(message="not found") from None
-
-    def upsert_item(self, body: dict) -> dict:
-        self.items[(body["userId"], body["id"])] = body
-        return body
 
 
 class BrokenContainer:
@@ -111,3 +98,55 @@ def test_cosmos_endpoint_without_database_or_container_does_not_start():
         match="COSMOS_ENDPOINT requiere COSMOS_DATABASE y COSMOS_CONTAINER",
     ):
         build_store(settings)
+
+
+LEGACY = {
+    "id": "old", "userId": "old", "pending": None, "_ts": 1_765_000_000,
+    "messages": [
+        {"role": "user", "content": "Hola"},
+        {"role": "assistant", "content": "Qué tal"},
+        {"role": "system", "content": "Datos que devolvieron las tools en ese turno: ..."},
+        {"role": "assistant", "content": "Listo, el asesor lo aprobó"},  # turno de la decisión del asesor
+    ],
+}
+
+
+def legacy_container() -> FakeContainer:
+    container = FakeContainer()
+    container.items[("old", "old")] = copy.deepcopy(LEGACY)  # record modifica messages: cada test usa su copia
+    return container
+
+
+def test_a_legacy_session_is_rebuilt_from_messages():
+    from datetime import UTC, datetime
+
+    conversation = store(legacy_container()).conversation("old")
+
+    assert [(turn.question, turn.answer) for turn in conversation.turns] == [
+        ("Hola", "Qué tal"),
+        (None, "Listo, el asesor lo aprobó"),
+    ]
+    assert conversation.title == "Hola"
+    assert conversation.turns[0].intent is None
+    assert conversation.updated_at == datetime.fromtimestamp(1_765_000_000, UTC)
+
+
+def test_a_legacy_session_that_gets_a_new_turn_keeps_its_old_turns():
+    from datetime import UTC, datetime
+
+    from agent.domain.models import TurnRecord
+
+    s = store(legacy_container())
+    new = TurnRecord(at=datetime(2026, 12, 9, tzinfo=UTC), question="¿Y ahora?", answer="Nada más")
+    s.record("old", [{"role": "user", "content": "¿Y ahora?"}, {"role": "assistant", "content": "Nada más"}], new, None)
+
+    conversation = s.conversation("old")
+    assert [turn.question for turn in conversation.turns] == ["Hola", None, "¿Y ahora?"]
+    assert conversation.title == "Hola"
+    assert s.get("old")[-1] == {"role": "assistant", "content": "Nada más"}
+
+
+def test_legacy_sessions_appear_in_the_list_with_their_first_question():
+    [summary] = store(legacy_container()).conversations(10)
+
+    assert (summary.session_id, summary.title, summary.turns, summary.waiting) == ("old", "Hola", 1, False)

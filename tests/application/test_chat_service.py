@@ -377,3 +377,91 @@ def test_an_approved_action_is_never_retried():
     assert tools.attempts == 1  # reintentar podría pedir la devolución dos veces
     assert turn.tools[0].status is ToolStatus.ERROR
     assert "no hay confirmación" in turn.tools[0].content  # el modelo no la vuelve a pedir
+
+class CountingStore(InMemoryConversationStore):
+    """Cuenta las escrituras: un turno debe guardar todo de una vez."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.writes: list[str] = []
+
+    def append(self, session_id, message) -> None:
+        self.writes.append("append")
+        super().append(session_id, message)
+
+    def set_pending(self, session_id, call) -> None:
+        self.writes.append("set_pending")
+        super().set_pending(session_id, call)
+
+    def record(self, session_id, messages, turn, pending) -> None:
+        self.writes.append("record")
+        super().record(session_id, messages, turn, pending)
+
+
+def test_each_turn_is_recorded_with_what_the_customer_saw():
+    service = make_service(ToolCallingChatModel(FEES), chunks=[DEADLINES], tools=FakeTools())
+    turn = service.handle("s1", "¿Qué comisiones me cobraron? Soy CUS-1001")
+
+    [saved] = service.conversation("s1").turns
+    assert saved.question == "¿Qué comisiones me cobraron? Soy CUS-1001"
+    assert (saved.answer, saved.intent, saved.citations) == (turn.reply.answer, turn.reply.intent, turn.citations)
+    assert saved.tools[0].call == FEES
+    assert saved.usage == turn.usage
+
+
+def test_a_turn_ends_with_a_single_write():
+    service = make_service(ToolCallingChatModel(REFUND), tools=FakeTools())
+    service.store = CountingStore()
+
+    service.handle("s1", "Devuélveme la comisión FEE-4002")
+
+    assert service.store.writes == ["record"]
+    assert service.store.pending("s1") == REFUND
+    assert roles(service.store.get("s1")) == ["user", "system", "assistant"]
+
+
+def test_a_decision_is_recorded_with_its_result():
+    service = make_service(ToolCallingChatModel(REFUND), tools=FakeTools())
+    service.handle("s1", "Devuélveme la comisión FEE-4002")
+    turn = service.resolve("s1", REFUND.id, Decision.APPROVE)
+
+    decided = service.conversation("s1").turns[-1]
+    assert (decided.question, decided.decision) == (None, Decision.APPROVE)
+    assert decided.tools[0].status is ToolStatus.OK and decided.tools == turn.tools
+    assert service.conversation("s1").pending_action is None
+
+
+def test_a_decision_on_a_legacy_session_keeps_the_whole_conversation():
+    from fakes import FakeCosmosContainer
+
+    from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
+
+    container = FakeCosmosContainer()
+    container.items[("old", "old")] = {
+        "id": "old", "userId": "old", "_ts": 1_765_000_000, "pending": REFUND.model_dump(),
+        "messages": [{"role": "user", "content": "Devuélveme la comisión FEE-4002"},
+                     {"role": "assistant", "content": "Quedó pendiente de un asesor"}],
+    }
+    service = make_service(RecordingChatModel(), tools=FakeTools())  # responde de inmediato: el turno de decisión no tiene tools
+    service.store = CosmosConversationStore(container)
+
+    service.resolve("old", REFUND.id, Decision.REJECT)
+
+    turns = service.conversation("old").turns
+    assert [(turn.question, turn.decision) for turn in turns] == [
+        ("Devuélveme la comisión FEE-4002", None), (None, Decision.REJECT)]
+    assert turns[-1].tools[0].status is ToolStatus.REJECTED
+
+
+def test_an_unknown_conversation_is_not_found():
+    with pytest.raises(AgentError) as error:
+        make_service(RecordingChatModel()).conversation("nope")
+    assert error.value.kind is ErrorKind.NOT_FOUND
+
+
+def test_conversations_lists_the_recorded_sessions():
+    service = make_service(RecordingChatModel())
+    service.handle("s1", "Hola")
+    service.handle("s2", "¿Plazo?")
+
+    assert [summary.session_id for summary in service.conversations()] == ["s2", "s1"]

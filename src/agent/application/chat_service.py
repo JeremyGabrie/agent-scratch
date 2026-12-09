@@ -3,6 +3,7 @@ import logging
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import jsonschema
@@ -17,6 +18,8 @@ from agent.domain.models import (
     AgentReply,
     AgentTurn,
     AnswerDelta,
+    Conversation,
+    ConversationSummary,
     Decision,
     Intent,
     IntentDetected,
@@ -28,6 +31,7 @@ from agent.domain.models import (
     ToolResult,
     ToolStatus,
     TurnEvent,
+    TurnRecord,
     Usage,
 )
 from agent.domain.ports import (
@@ -90,6 +94,8 @@ class PreparedTurn:
     messages: list[Message]
     hits: list[SearchHit]
     rewrite_usage: Usage
+    decision: Decision | None = None  # S8: el turno que abre la decisión del asesor
+    decided: ToolResult | None = None  # y lo que pasó en el banco con esa decisión
 
 
 class ChatService:
@@ -145,6 +151,8 @@ class ChatService:
                 if self.guardrail and self._guard(span, self.guardrail.check_input, message).blocked:
                     # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
                     log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
+                    # queda en la conversación que ve Supi, nunca en messages: el modelo no lo vuelve a leer
+                    self.store.record(session_id, [], _turn_record(message, _refusal(GuardLayer.INPUT)), None)
                     return _traced(span, _streamed(_refusal(GuardLayer.INPUT)))
                 prepared = self._prepare(session_id, message)  # la búsqueda queda dentro del turno
         except Exception as error:
@@ -152,6 +160,17 @@ class ChatService:
             span.end()
             raise
         return _traced(span, self._answer(session_id, prepared, self.tool_definitions, self.max_tool_rounds, span))
+
+    def conversations(self, limit: int = 50) -> list[ConversationSummary]:
+        """Las conversaciones guardadas, las más recientes primero."""
+        return self.store.conversations(limit)
+
+    def conversation(self, session_id: str) -> Conversation:
+        """Una conversación como la vio el cliente. AgentError NOT_FOUND si la sesión no existe."""
+        conversation = self.store.conversation(session_id)
+        if conversation is None:
+            raise AgentError(ErrorKind.NOT_FOUND, f"no hay una conversación {session_id}")
+        return conversation
 
     def resolve(self, session_id: str, action_id: str, decision: Decision) -> AgentTurn:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente; el modelo le cuenta al cliente qué pasó."""
@@ -183,9 +202,10 @@ class ChatService:
 
         recent = self.store.get(session_id)[-self.max_turns * 2 :]
         decided: Message = {"role": "system", "content": DECISION_HEADER}
-        prepared = PreparedTurn(user=None, messages=[*self._system(), *recent, decided], hits=[], rewrite_usage=Usage())
+        prepared = PreparedTurn(user=None, messages=[*self._system(), *recent, decided], hits=[], rewrite_usage=Usage(),
+                                decision=decision, decided=result)
         *_, turn = self._answer(session_id, prepared, tools=[], max_rounds=1, span=span)  # sin tools: solo cuenta lo que pasó
-        return turn.model_copy(update={"tools": [result]})
+        return turn
 
     def _system(self) -> list[Message]:
         system: list[Message] = [{"role": "system", "content": self.system_prompt}]
@@ -307,28 +327,31 @@ class ChatService:
         # se guarda solo si el modelo terminó de responder: un error, aunque sea a mitad del streaming, no deja turnos
         # a medias. El contexto no se guarda: cada turno busca de nuevo, y el historial no crece con fragmentos viejos.
         # Los datos de las tools sí (memoria de trabajo): "pide la devolución de esa" necesita el FEE del turno anterior
-        if prepared.user is not None:
-            self.store.append(session_id, prepared.user)
+        messages: list[Message] = [prepared.user] if prepared.user is not None else []
         if tools and not blocked:  # S12: lo que trajeron las tools de un turno bloqueado no queda para los siguientes
-            self.store.append(session_id, {"role": "system", "content": _tool_memory(tools)})
-        self.store.append(session_id, {"role": "assistant", "content": result.reply.answer})
+            messages.append({"role": "system", "content": _tool_memory(tools)})
+        messages.append({"role": "assistant", "content": result.reply.answer})
         # la acción sensible espera al asesor solo si el turno terminó: un turno cortado no deja nada pendiente.
         # S12: un turno bloqueado tampoco: el cliente no supo de la acción
         pending = None if blocked else next(
             (tool.call for tool in tools if tool.status is ToolStatus.PENDING_APPROVAL), None)
-        if pending:
-            self.store.set_pending(session_id, pending)
         if prepared.user is not None:  # el turno de la decisión del asesor ya dejó su trayectoria en resolve
             log.info("trayectoria %s: %s → respuesta %s", session_id, _trajectory(tools), result.reply.intent)
-        return AgentTurn(
+        # S12: los datos de las tools de un turno bloqueado no salen por la API. La decisión del asesor sí: ya pasó
+        shown = ([prepared.decided] if prepared.decided else []) + ([] if blocked else tools)
+        turn = AgentTurn(
             reply=result.reply,
             usage=prepared.rewrite_usage + result.usage,
             citations=_citations_from(result.reply.sources, prepared.hits),
-            tools=[] if blocked else tools,  # S12: los datos de las tools de un turno bloqueado no salen por la API
+            tools=shown,
             pending_action=pending,
             hits=prepared.hits,
             blocked=blocked,
         )
+        # una sola escritura: la memoria del modelo, la conversación que ve Supi y la acción que espera al asesor
+        question = prepared.user["content"] if prepared.user is not None else None
+        self.store.record(session_id, messages, _turn_record(question, turn, prepared.decision), pending)
+        return turn
 
 
 REFUSAL_REPLY = AgentReply(intent=Intent.OUT_OF_SCOPE, answer=REFUSAL, sources=[])
@@ -336,6 +359,22 @@ REFUSAL_REPLY = AgentReply(intent=Intent.OUT_OF_SCOPE, answer=REFUSAL, sources=[
 
 def _refusal(layer: GuardLayer) -> AgentTurn:
     return AgentTurn(reply=REFUSAL_REPLY, usage=Usage(), blocked=layer)
+
+
+def _turn_record(question: str | None, turn: AgentTurn, decision: Decision | None = None) -> TurnRecord:
+    """Lo que vio el cliente en el turno, para guardarlo con la conversación."""
+    return TurnRecord(
+        at=datetime.now(UTC),
+        question=question,
+        answer=turn.reply.answer,
+        decision=decision,
+        intent=turn.reply.intent,
+        citations=turn.citations,
+        tools=turn.tools,
+        usage=turn.usage,
+        pending_action=turn.pending_action,
+        blocked=turn.blocked,
+    )
 
 
 def _streamed(turn: AgentTurn) -> Iterator[TurnEvent]:

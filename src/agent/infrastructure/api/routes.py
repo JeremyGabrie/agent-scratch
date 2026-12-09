@@ -3,12 +3,23 @@ import logging
 from collections.abc import Iterator
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from agent.application.chat_service import ChatService
 from agent.domain.errors import AgentError, ErrorKind
-from agent.domain.models import AgentTurn, AnswerDelta, IntentDetected, ToolCall, ToolResult, TurnEvent
+from agent.domain.models import (
+    AgentTurn,
+    AnswerDelta,
+    Conversation,
+    ConversationSummary,
+    IntentDetected,
+    ToolCall,
+    ToolResult,
+    TurnEvent,
+)
 from agent.infrastructure.api.schemas import ActionDecision, ChatRequest, ChatResponse, ErrorResponse
 
 log = logging.getLogger(__name__)
@@ -55,6 +66,16 @@ def build_router(chat_service: ChatService) -> APIRouter:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente. 404 si la sesión no tiene una con ese id."""
         turn = chat_service.resolve(str(action.session_id), action.action_id, action.decision)
         return _chat_response(action.session_id, turn)
+
+    @router.get("/conversations", responses=ERROR_RESPONSES)
+    def conversations(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[ConversationSummary]:
+        """Las conversaciones guardadas, las más recientes primero, para que Supi las liste."""
+        return chat_service.conversations(limit)
+
+    @router.get("/conversations/{session_id}", responses=ERROR_RESPONSES)
+    def conversation(session_id: UUID) -> Conversation:
+        """Una conversación como la vio el cliente, turno a turno. 404 si la sesión no existe."""
+        return chat_service.conversation(str(session_id))
 
     return router
 

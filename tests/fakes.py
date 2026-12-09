@@ -206,3 +206,39 @@ class FakeGuardrail:
 
 def _verdict(layer: GuardLayer, question: str, hit: bool) -> GuardVerdict:
     return GuardVerdict(layer=layer, scores={question: 0.9 if hit else 0.1}, flagged=[question] if hit else [])
+
+class FakeCosmosContainer:
+    """La parte de ContainerProxy que usa CosmosConversationStore, con los items en un dict (partición, id).
+
+    query_items no interpreta SQL: emula la consulta de la lista del store (más recientes primero, TOP @limit).
+    """
+
+    def __init__(self) -> None:
+        self.items: dict[tuple[str, str], dict] = {}
+        self._clock = 1_765_300_000  # _ts de Cosmos: segundos, crece con cada escritura
+
+    def read_item(self, item: str, partition_key: str) -> dict:
+        from azure.cosmos.exceptions import CosmosResourceNotFoundError
+
+        try:
+            return self.items[(partition_key, item)]
+        except KeyError:
+            raise CosmosResourceNotFoundError(message="not found") from None
+
+    def upsert_item(self, body: dict) -> dict:
+        self._clock += 1
+        body = {**body, "_ts": self._clock}
+        self.items[(body["userId"], body["id"])] = body
+        return body
+
+    def query_items(self, query: str, parameters: list[dict], enable_cross_partition_query: bool) -> list[dict]:
+        assert enable_cross_partition_query  # la lista cruza todas las sesiones (particiones)
+        limit = next(parameter["value"] for parameter in parameters if parameter["name"] == "@limit")
+        rows = []
+        for item in sorted(self.items.values(), key=lambda item: item["_ts"], reverse=True)[:limit]:
+            row = {key: item[key] for key in ("id", "title", "_ts", "pending") if key in item}
+            if "turns" in item:
+                row["turns"] = len(item["turns"])
+            row["questions"] = [message["content"] for message in item["messages"] if message["role"] == "user"]
+            rows.append(row)
+        return rows

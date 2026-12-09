@@ -174,3 +174,36 @@ def test_deciding_an_action_that_is_not_pending_is_404():
 
     assert response.status_code == 404
     assert response.json()["error"] == "not_found"
+
+def test_conversations_lists_the_sessions_newest_first():
+    client = make_client(FakeChatModel())
+    first = client.post("/chat", json={"message": "Hola"}).json()
+    second = client.post("/chat", json={"message": "¿Cuál es el plazo para presentar un reclamo?"}).json()
+
+    response = client.get("/conversations")
+
+    assert response.status_code == 200
+    assert [item["session_id"] for item in response.json()] == [second["session_id"], first["session_id"]]
+    assert response.json()[0]["title"] == "¿Cuál es el plazo para presentar un reclamo?"
+
+
+def test_conversations_limit_is_bounded():
+    assert make_client(FakeChatModel()).get("/conversations", params={"limit": 0}).status_code == 422
+
+
+def test_a_conversation_comes_back_with_its_turns():
+    client = make_client(FakeChatModel())
+    reply = client.post("/chat", json={"message": "Hola"}).json()
+
+    response = client.get(f"/conversations/{reply['session_id']}")
+
+    assert response.status_code == 200
+    [turn] = response.json()["turns"]
+    assert (turn["question"], turn["intent"], turn["answer"]) == ("Hola", reply["intent"], reply["answer"])
+
+
+def test_an_unknown_conversation_is_404():
+    response = make_client(FakeChatModel()).get(f"/conversations/{uuid4()}")
+
+    assert response.status_code == 404
+    assert response.json()["error"] == "not_found"
