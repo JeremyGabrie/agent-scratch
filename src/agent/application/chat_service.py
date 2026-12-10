@@ -1,8 +1,9 @@
 import json
 import logging
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Generator, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import jsonschema
@@ -17,17 +18,23 @@ from agent.domain.models import (
     AgentReply,
     AgentTurn,
     AnswerDelta,
+    Conversation,
+    ConversationSummary,
     Decision,
     Intent,
     IntentDetected,
     Message,
     ModelResult,
     Skill,
+    Step,
+    StepKind,
+    StepStatus,
     ToolCall,
     ToolDefinition,
     ToolResult,
     ToolStatus,
     TurnEvent,
+    TurnRecord,
     Usage,
 )
 from agent.domain.ports import (
@@ -90,6 +97,8 @@ class PreparedTurn:
     messages: list[Message]
     hits: list[SearchHit]
     rewrite_usage: Usage
+    decision: Decision | None = None  # S8: el turno que abre la decisión del asesor
+    decided: ToolResult | None = None  # y lo que pasó en el banco con esa decisión
 
 
 class ChatService:
@@ -133,25 +142,46 @@ class ChatService:
     def handle_stream(self, session_id: str, message: str) -> Iterator[TurnEvent]:
         """Entrega la respuesta mientras el modelo la escribe; el último evento es el AgentTurn.
 
-        Reescribir y buscar ocurren aquí mismo, antes de devolver los eventos: si fallan, el AgentError sale de inmediato
-        y la API todavía puede responder con su código HTTP (502, 504, 429).
+        Cada etapa sale como un Step mientras ocurre (guardrail, reescritura, búsqueda, modelo, tools), también con
+        guardrails: los pasos no llevan contenido. Por eso todo el turno corre dentro del streaming: si reescribir o
+        buscar fallan, en /chat/stream llegan como evento de error; /chat consume el turno entero y sigue respondiendo
+        con su código HTTP.
 
         S10: el turno entero es un span (chat.turn), hijo del pedido HTTP: lo que tardó, lo que gastó y si falló, aunque
-        falle a mitad del streaming. No se hace current entre un evento y otro: cada evento puede salir desde otro hilo.
+        falle a mitad del streaming. Se crea aquí, en el hilo del pedido. No se hace current entre un evento y otro:
+        cada evento puede salir desde otro hilo.
         """
         span = tracer.start_span("chat.turn", attributes={"session.id": session_id})
-        try:
-            with trace.use_span(span, record_exception=False, set_status_on_exception=False):
-                if self.guardrail and self._guard(span, self.guardrail.check_input, message).blocked:
-                    # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
-                    log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
-                    return _traced(span, _streamed(_refusal(GuardLayer.INPUT)))
-                prepared = self._prepare(session_id, message)  # la búsqueda queda dentro del turno
-        except Exception as error:
-            _failed(span, error)
-            span.end()
-            raise
-        return _traced(span, self._answer(session_id, prepared, self.tool_definitions, self.max_tool_rounds, span))
+        return _traced(span, self._turn(session_id, message, span))
+
+    def _turn(self, session_id: str, message: str, span: Span) -> Iterator[TurnEvent]:
+        log.info("mensaje recibido en chat (sesión %s): %s", session_id, message)
+        steps = _Steps()
+        if self.guardrail:
+            verdict = yield from _step(
+                steps, StepKind.GUARDRAIL_INPUT, span,
+                lambda: self._guard(span, self.guardrail.check_input, message, session_id=session_id), _verdict_status)
+            if verdict.blocked:
+                # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
+                log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
+                refusal = _refusal(GuardLayer.INPUT).model_copy(update={"steps": steps.done(), "trace_id": _trace_id(span)})
+                # queda en la conversación que ve Supi, nunca en messages: el modelo no lo vuelve a leer
+                self.store.record(session_id, [], _turn_record(message, refusal), None)
+                yield from _streamed(refusal)
+                return
+        prepared = yield from self._prepare(session_id, message, steps, span)  # la búsqueda queda dentro del turno
+        yield from self._answer(session_id, prepared, self.tool_definitions, self.max_tool_rounds, span, steps)
+
+    def conversations(self, limit: int = 50) -> list[ConversationSummary]:
+        """Las conversaciones guardadas, las más recientes primero."""
+        return self.store.conversations(limit)
+
+    def conversation(self, session_id: str) -> Conversation:
+        """Una conversación como la vio el cliente. AgentError NOT_FOUND si la sesión no existe."""
+        conversation = self.store.conversation(session_id)
+        if conversation is None:
+            raise AgentError(ErrorKind.NOT_FOUND, f"no hay una conversación {session_id}")
+        return conversation
 
     def resolve(self, session_id: str, action_id: str, decision: Decision) -> AgentTurn:
         """S8: el asesor aprueba o rechaza la acción sensible pendiente; el modelo le cuenta al cliente qué pasó."""
@@ -183,9 +213,10 @@ class ChatService:
 
         recent = self.store.get(session_id)[-self.max_turns * 2 :]
         decided: Message = {"role": "system", "content": DECISION_HEADER}
-        prepared = PreparedTurn(user=None, messages=[*self._system(), *recent, decided], hits=[], rewrite_usage=Usage())
-        *_, turn = self._answer(session_id, prepared, tools=[], max_rounds=1, span=span)  # sin tools: solo cuenta lo que pasó
-        return turn.model_copy(update={"tools": [result]})
+        prepared = PreparedTurn(user=None, messages=[*self._system(), *recent, decided], hits=[], rewrite_usage=Usage(),
+                                decision=decision, decided=result)
+        *_, turn = self._answer(session_id, prepared, [], 1, span, _Steps())  # sin tools: solo cuenta lo que pasó
+        return turn
 
     def _system(self) -> list[Message]:
         system: list[Message] = [{"role": "system", "content": self.system_prompt}]
@@ -195,22 +226,28 @@ class ChatService:
             system.append({"role": "system", "content": self.skill.instructions})
         return system
 
-    def _prepare(self, session_id: str, message: str) -> PreparedTurn:
+    def _prepare(self, session_id: str, message: str, steps: "_Steps", span: Span) -> Generator[Step, None, PreparedTurn]:
         user: Message = {"role": "user", "content": message}
         recent = self.store.get(session_id)[-self.max_turns * 2 :]
 
         query, rewrite_usage = message, Usage()
         if recent:  # la primera pregunta ya se entiende sola: no se gasta una llamada en reescribirla
-            rewritten = self.rewriter.rewrite([{"role": "system", "content": REWRITE_PROMPT}, *recent, user])
+            rewritten = yield from _step(steps, StepKind.REWRITE, span, lambda: self.rewriter.rewrite(
+                [{"role": "system", "content": REWRITE_PROMPT}, *recent, user]))
             query, rewrite_usage = rewritten.query, rewritten.usage
-        hits = self.knowledge_base.search(query, self.embedder.embed([query])[0], self.top_k)
-
+        log.info("búsqueda en corpus iniciada: sesión=%s", session_id)
+        hits = yield from _step(
+            steps, StepKind.SEARCH, span,
+            lambda: self.knowledge_base.search(query, self.embedder.embed([query])[0], self.top_k),
+            lambda found: (StepStatus.OK, f"{len(found)} fragmento" + ("" if len(found) == 1 else "s")))
+        log.info("búsqueda en corpus completada: sesión=%s fragmentos=%d", session_id, len(hits))
         context: Message = {"role": "system", "content": _context_message(hits)}
         messages = [*self._system(), *recent, context, user]
         return PreparedTurn(user=user, messages=messages, hits=hits, rewrite_usage=rewrite_usage)
 
     def _answer(
-        self, session_id: str, prepared: PreparedTurn, tools: list[ToolDefinition], max_rounds: int, span: Span
+        self, session_id: str, prepared: PreparedTurn, tools: list[ToolDefinition], max_rounds: int, span: Span,
+        steps: "_Steps",
     ) -> Iterator[TurnEvent]:
         used: list[ToolResult] = []
         waiting = self.store.pending(session_id)
@@ -226,10 +263,24 @@ class ChatService:
         # son justo lo que una respuesta bloqueada no debe entregar
         checked = self.guardrail is not None
         held: list[TurnEvent] = []
-        for event in self.runtime.run(prepared.messages, tools, run_tool, max_rounds):
+        # los pasos salen siempre, también con guardrail: solo dicen qué etapa corre, no qué trajo
+        model = steps.start(StepKind.MODEL)
+        yield model
+        running: dict[str, Step] = {}  # las tools pedidas que todavía no terminan, por id de llamada
+        events = self.runtime.run(prepared.messages, tools, run_tool, max_rounds)
+        while True:
+            try:
+                event = next(events)
+            except StopIteration:
+                break
+            except Exception:
+                yield steps.finish(model, StepStatus.ERROR)
+                raise
             match event:
                 case ModelResult():
-                    turn = self._finish(session_id, prepared, *self._checked(prepared, event, span), used)
+                    yield steps.finish(model, StepStatus.OK)
+                    checked_result, blocked = yield from self._checked(session_id, prepared, event, span, steps)
+                    turn = self._finish(session_id, prepared, checked_result, blocked, used, steps, span)
                     if checked:
                         if turn.blocked is None:
                             yield from held
@@ -237,7 +288,18 @@ class ChatService:
                     else:
                         yield turn
                     return
+                case ToolCall():
+                    running[event.id] = steps.start(StepKind.TOOL, event.name)
+                    yield running[event.id]
+                    if checked:
+                        held.append(event)
+                    else:
+                        yield event
                 case ToolResult():
+                    # el paso dice solo el nombre y si respondió: pending_approval contaría que se pidió una acción, y
+                    # un turno bloqueado no debe dejarlo ver
+                    step = running.pop(event.call.id, None) or steps.start(StepKind.TOOL, event.call.name)
+                    yield steps.finish(step, StepStatus.ERROR if event.status is ToolStatus.ERROR else StepStatus.OK)
                     used.append(event)
                     if checked:
                         held.append(event)
@@ -245,22 +307,25 @@ class ChatService:
                         yield event
                 case IntentDetected() | AnswerDelta() if checked:
                     continue
-                case ToolCall() if checked:
-                    held.append(event)
                 case _:
                     yield event
+        yield steps.finish(model, StepStatus.ERROR)
         raise AgentError(ErrorKind.INVALID_OUTPUT, "el runtime terminó sin una respuesta del modelo")
 
-    def _checked(self, prepared: PreparedTurn, result: ModelResult, span: Span) -> tuple[ModelResult, GuardLayer | None]:
+    def _checked(
+        self, session_id: str, prepared: PreparedTurn, result: ModelResult, span: Span, steps: "_Steps"
+    ) -> Generator[Step, None, tuple[ModelResult, GuardLayer | None]]:
         """S12: la respuesta del modelo, o la negativa si el guardrail de salida la bloquea."""
         if self.guardrail is None:
             return result, None
         message = prepared.user["content"] if prepared.user else ""
-        if not self._guard(span, self.guardrail.check_output, message, result.reply.answer).blocked:
+        verdict = yield from _step(steps, StepKind.GUARDRAIL_OUTPUT, span, lambda: self._guard(
+            span, self.guardrail.check_output, message, result.reply.answer, session_id=session_id), _verdict_status)
+        if not verdict.blocked:
             return result, None
         return ModelResult(reply=REFUSAL_REPLY, usage=result.usage), GuardLayer.OUTPUT
 
-    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str) -> GuardVerdict:
+    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str, session_id: str) -> GuardVerdict:
         """Un span por guardrail, hijo del turno. Sin el texto revisado: solo las probabilidades y lo que se activó."""
         verdict_span = tracer.start_span("guardrail", context=trace.set_span_in_context(parent))
         with trace.use_span(verdict_span, end_on_exit=True):
@@ -271,6 +336,13 @@ class ChatService:
                 "agent.guardrail.flagged": ",".join(verdict.flagged),
                 **{f"agent.guardrail.score.{name}": score for name, score in verdict.scores.items()},
             })
+        log.info(
+                "guardrail evaluado: sesión=%s capa=%s resultado=%s categorías=%s",
+                session_id,
+                verdict.layer.value,
+                "bloqueado" if verdict.blocked else "permitido",
+                ",".join(verdict.flagged) or "ninguna",
+            )
         return verdict
 
     def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:
@@ -302,33 +374,38 @@ class ChatService:
 
     def _finish(
         self, session_id: str, prepared: PreparedTurn, result: ModelResult, blocked: GuardLayer | None,
-        tools: list[ToolResult],
+        tools: list[ToolResult], steps: "_Steps", span: Span,
     ) -> AgentTurn:
         # se guarda solo si el modelo terminó de responder: un error, aunque sea a mitad del streaming, no deja turnos
         # a medias. El contexto no se guarda: cada turno busca de nuevo, y el historial no crece con fragmentos viejos.
         # Los datos de las tools sí (memoria de trabajo): "pide la devolución de esa" necesita el FEE del turno anterior
-        if prepared.user is not None:
-            self.store.append(session_id, prepared.user)
+        messages: list[Message] = [prepared.user] if prepared.user is not None else []
         if tools and not blocked:  # S12: lo que trajeron las tools de un turno bloqueado no queda para los siguientes
-            self.store.append(session_id, {"role": "system", "content": _tool_memory(tools)})
-        self.store.append(session_id, {"role": "assistant", "content": result.reply.answer})
+            messages.append({"role": "system", "content": _tool_memory(tools)})
+        messages.append({"role": "assistant", "content": result.reply.answer})
         # la acción sensible espera al asesor solo si el turno terminó: un turno cortado no deja nada pendiente.
         # S12: un turno bloqueado tampoco: el cliente no supo de la acción
         pending = None if blocked else next(
             (tool.call for tool in tools if tool.status is ToolStatus.PENDING_APPROVAL), None)
-        if pending:
-            self.store.set_pending(session_id, pending)
         if prepared.user is not None:  # el turno de la decisión del asesor ya dejó su trayectoria en resolve
             log.info("trayectoria %s: %s → respuesta %s", session_id, _trajectory(tools), result.reply.intent)
-        return AgentTurn(
+        # S12: los datos de las tools de un turno bloqueado no salen por la API. La decisión del asesor sí: ya pasó
+        shown = ([prepared.decided] if prepared.decided else []) + ([] if blocked else tools)
+        turn = AgentTurn(
             reply=result.reply,
             usage=prepared.rewrite_usage + result.usage,
             citations=_citations_from(result.reply.sources, prepared.hits),
-            tools=[] if blocked else tools,  # S12: los datos de las tools de un turno bloqueado no salen por la API
+            tools=shown,
             pending_action=pending,
             hits=prepared.hits,
             blocked=blocked,
+            trace_id=_trace_id(span),
+            steps=steps.done(),
         )
+        # una sola escritura: la memoria del modelo, la conversación que ve Supi y la acción que espera al asesor
+        question = prepared.user["content"] if prepared.user is not None else None
+        self.store.record(session_id, messages, _turn_record(question, turn, prepared.decision), pending)
+        return turn
 
 
 REFUSAL_REPLY = AgentReply(intent=Intent.OUT_OF_SCOPE, answer=REFUSAL, sources=[])
@@ -336,6 +413,76 @@ REFUSAL_REPLY = AgentReply(intent=Intent.OUT_OF_SCOPE, answer=REFUSAL, sources=[
 
 def _refusal(layer: GuardLayer) -> AgentTurn:
     return AgentTurn(reply=REFUSAL_REPLY, usage=Usage(), blocked=layer)
+
+
+def _turn_record(question: str | None, turn: AgentTurn, decision: Decision | None = None) -> TurnRecord:
+    """Lo que vio el cliente en el turno, para guardarlo con la conversación."""
+    return TurnRecord(
+        at=datetime.now(UTC),
+        question=question,
+        answer=turn.reply.answer,
+        decision=decision,
+        intent=turn.reply.intent,
+        citations=turn.citations,
+        tools=turn.tools,
+        usage=turn.usage,
+        pending_action=turn.pending_action,
+        blocked=turn.blocked,
+        trace_id=turn.trace_id,
+        steps=turn.steps,
+    )
+
+
+class _Steps:
+    """Los pasos de un turno: los numera, mide cuánto tardó cada uno y guarda su estado final."""
+
+    def __init__(self) -> None:
+        self._started: dict[int, float] = {}
+        self._final: dict[int, Step] = {}
+
+    def start(self, kind: StepKind, detail: str = "") -> Step:
+        step = Step(id=len(self._started) + 1, kind=kind, status=StepStatus.RUNNING, detail=detail)
+        self._started[step.id] = time.monotonic()
+        return step
+
+    def finish(self, step: Step, status: StepStatus, detail: str | None = None) -> Step:
+        elapsed_ms = round((time.monotonic() - self._started[step.id]) * 1000)
+        done = step.model_copy(update={
+            "status": status, "detail": step.detail if detail is None else detail, "duration_ms": elapsed_ms})
+        self._final[step.id] = done
+        return done
+
+    def done(self) -> list[Step]:
+        return [self._final[step_id] for step_id in sorted(self._final)]
+
+
+def _step[T](
+    steps: _Steps, kind: StepKind, span: Span, work: Callable[[], T],
+    outcome: Callable[[T], tuple[StepStatus, str]] = lambda _: (StepStatus.OK, ""),
+) -> Generator[Step, None, T]:
+    """Avisa que el paso empezó, hace el trabajo y avisa cómo terminó. Si falla, el paso termina en error y la falla
+    sigue. El trabajo corre con el turno como span actual: sus llamadas (modelo, búsqueda) quedan dentro del turno."""
+    step = steps.start(kind)
+    yield step
+    try:
+        with trace.use_span(span, record_exception=False, set_status_on_exception=False):
+            value = work()
+    except Exception:
+        yield steps.finish(step, StepStatus.ERROR)
+        raise
+    status, detail = outcome(value)
+    yield steps.finish(step, status, detail)
+    return value
+
+
+def _verdict_status(verdict: GuardVerdict) -> tuple[StepStatus, str]:
+    return (StepStatus.BLOCKED if verdict.blocked else StepStatus.OK), ""
+
+
+def _trace_id(span: Span) -> str | None:
+    """El trace id del turno en hexadecimal, como el operation_Id de App Insights; None sin telemetría."""
+    context = span.get_span_context()
+    return format(context.trace_id, "032x") if context.is_valid else None
 
 
 def _streamed(turn: AgentTurn) -> Iterator[TurnEvent]:

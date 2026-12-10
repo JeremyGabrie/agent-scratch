@@ -1,4 +1,5 @@
 import pytest
+import logging
 from fakes import (
     FailingChatModel,
     FakeEmbedder,
@@ -8,6 +9,9 @@ from fakes import (
     InterruptedChatModel,
     RecordingChatModel,
     ToolCallingChatModel,
+    FailingKnowledgeBase,
+    final_steps,
+    without_steps,
 )
 
 from agent.application import chat_service
@@ -22,6 +26,9 @@ from agent.domain.models import (
     Intent,
     IntentDetected,
     Skill,
+    Step,
+    StepKind,
+    StepStatus,
     ToolCall,
     ToolResult,
     ToolStatus,
@@ -63,6 +70,10 @@ def test_returns_typed_turn():
     assert turn.reply.intent is Intent.SENSITIVE_ACTION
     assert turn.usage.llm_calls == 1
 
+def test_incoming_chat_message_is_logged(caplog):
+    message = "¿Cuál es el horario de atención?"
+    caplog.set_level(logging.INFO, logger="agent.application.chat_service")
+    make_service(RecordingChatModel()).handle("s1", message)
 
 def test_history_is_sent_on_next_turn():
     model = RecordingChatModel()
@@ -75,6 +86,13 @@ def test_history_is_sent_on_next_turn():
     assert model.calls[1][0]["content"] == "SYS"
     assert model.calls[1][1]["content"] == "Hola"
 
+def test_corpus_search_is_logged_with_the_number_of_results(caplog):
+    caplog.set_level(logging.INFO, logger="agent.application.chat_service")
+
+    make_service(RecordingChatModel(), chunks=[DEADLINES]).handle("s1", "¿Cuál es el plazo?")
+
+    assert "búsqueda en corpus iniciada: sesión=s1" in caplog.text
+    assert "búsqueda en corpus completada: sesión=s1 fragmentos=1" in caplog.text
 
 def test_sessions_are_isolated():
     model = RecordingChatModel()
@@ -146,7 +164,7 @@ def test_follow_up_question_is_rewritten_before_searching():
 def test_stream_sends_the_intent_then_the_answer_in_pieces_then_the_turn():
     service = make_service(RecordingChatModel(sources=[1]), chunks=[DEADLINES])
 
-    events = list(service.handle_stream("s1", "¿Cuál es el plazo?"))
+    events = without_steps(service.handle_stream("s1", "¿Cuál es el plazo?"))
 
     assert events[0] == IntentDetected(intent=Intent.PRODUCT_QUESTION)
     assert all(isinstance(event, AnswerDelta) for event in events[1:-1])
@@ -205,7 +223,7 @@ def test_without_tools_the_model_gets_no_tools_header():
 
 
 def test_stream_shows_each_tool_before_the_answer():
-    events = list(make_service(ToolCallingChatModel(FEES), tools=FakeTools()).handle_stream("s1", "¿Mis comisiones?"))
+    events = without_steps(make_service(ToolCallingChatModel(FEES), tools=FakeTools()).handle_stream("s1", "¿Mis comisiones?"))
 
     assert [type(event) for event in events[:3]] == [ToolCall, ToolResult, IntentDetected]
     assert isinstance(events[3], AnswerDelta)
@@ -377,3 +395,142 @@ def test_an_approved_action_is_never_retried():
     assert tools.attempts == 1  # reintentar podría pedir la devolución dos veces
     assert turn.tools[0].status is ToolStatus.ERROR
     assert "no hay confirmación" in turn.tools[0].content  # el modelo no la vuelve a pedir
+
+class CountingStore(InMemoryConversationStore):
+    """Cuenta las escrituras: un turno debe guardar todo de una vez."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.writes: list[str] = []
+
+    def append(self, session_id, message) -> None:
+        self.writes.append("append")
+        super().append(session_id, message)
+
+    def set_pending(self, session_id, call) -> None:
+        self.writes.append("set_pending")
+        super().set_pending(session_id, call)
+
+    def record(self, session_id, messages, turn, pending) -> None:
+        self.writes.append("record")
+        super().record(session_id, messages, turn, pending)
+
+
+def test_each_turn_is_recorded_with_what_the_customer_saw():
+    service = make_service(ToolCallingChatModel(FEES), chunks=[DEADLINES], tools=FakeTools())
+    turn = service.handle("s1", "¿Qué comisiones me cobraron? Soy CUS-1001")
+
+    [saved] = service.conversation("s1").turns
+    assert saved.question == "¿Qué comisiones me cobraron? Soy CUS-1001"
+    assert (saved.answer, saved.intent, saved.citations) == (turn.reply.answer, turn.reply.intent, turn.citations)
+    assert saved.tools[0].call == FEES
+    assert saved.usage == turn.usage
+
+
+def test_a_turn_ends_with_a_single_write():
+    service = make_service(ToolCallingChatModel(REFUND), tools=FakeTools())
+    service.store = CountingStore()
+
+    service.handle("s1", "Devuélveme la comisión FEE-4002")
+
+    assert service.store.writes == ["record"]
+    assert service.store.pending("s1") == REFUND
+    assert roles(service.store.get("s1")) == ["user", "system", "assistant"]
+
+
+def test_a_decision_is_recorded_with_its_result():
+    service = make_service(ToolCallingChatModel(REFUND), tools=FakeTools())
+    service.handle("s1", "Devuélveme la comisión FEE-4002")
+    turn = service.resolve("s1", REFUND.id, Decision.APPROVE)
+
+    decided = service.conversation("s1").turns[-1]
+    assert (decided.question, decided.decision) == (None, Decision.APPROVE)
+    assert decided.tools[0].status is ToolStatus.OK and decided.tools == turn.tools
+    assert service.conversation("s1").pending_action is None
+
+
+def test_a_decision_on_a_legacy_session_keeps_the_whole_conversation():
+    from fakes import FakeCosmosContainer
+
+    from agent.infrastructure.persistence.cosmos_store import CosmosConversationStore
+
+    container = FakeCosmosContainer()
+    container.items[("old", "old")] = {
+        "id": "old", "userId": "old", "_ts": 1_765_000_000, "pending": REFUND.model_dump(),
+        "messages": [{"role": "user", "content": "Devuélveme la comisión FEE-4002"},
+                     {"role": "assistant", "content": "Quedó pendiente de un asesor"}],
+    }
+    service = make_service(RecordingChatModel(), tools=FakeTools())  # responde de inmediato: el turno de decisión no tiene tools
+    service.store = CosmosConversationStore(container)
+
+    service.resolve("old", REFUND.id, Decision.REJECT)
+
+    turns = service.conversation("old").turns
+    assert [(turn.question, turn.decision) for turn in turns] == [
+        ("Devuélveme la comisión FEE-4002", None), (None, Decision.REJECT)]
+    assert turns[-1].tools[0].status is ToolStatus.REJECTED
+
+
+def test_an_unknown_conversation_is_not_found():
+    with pytest.raises(AgentError) as error:
+        make_service(RecordingChatModel()).conversation("nope")
+    assert error.value.kind is ErrorKind.NOT_FOUND
+
+
+def test_conversations_lists_the_recorded_sessions():
+    service = make_service(RecordingChatModel())
+    service.handle("s1", "Hola")
+    service.handle("s2", "¿Plazo?")
+
+    assert [summary.session_id for summary in service.conversations()] == ["s2", "s1"]
+
+
+def test_steps_come_live_and_in_order():
+    events = list(make_service(ToolCallingChatModel(FEES), tools=FakeTools()).handle_stream("s1", "¿Mis comisiones?"))
+
+    assert isinstance(events[0], Step) and events[0].status is StepStatus.RUNNING
+    steps = final_steps(events)
+    assert [step.kind for step in steps] == [StepKind.SEARCH, StepKind.MODEL, StepKind.TOOL]
+    assert steps[2].detail == "get_charged_fees"
+    assert all(step.status is StepStatus.OK and step.duration_ms >= 0 for step in steps)
+    for step in steps:  # cada paso llega dos veces: running sin duración y después su estado final
+        first = next(event for event in events if isinstance(event, Step) and event.id == step.id)
+        assert (first.status, first.duration_ms) == (StepStatus.RUNNING, None)
+    model_done = next(i for i, e in enumerate(events) if isinstance(e, Step) and e.kind is StepKind.MODEL and e.status is StepStatus.OK)
+    tool_done = next(i for i, e in enumerate(events) if isinstance(e, Step) and e.kind is StepKind.TOOL and e.status is StepStatus.OK)
+    assert tool_done < model_done  # el modelo termina después de usar la tool
+
+
+def test_a_follow_up_question_shows_the_rewrite_step():
+    service = make_service(RecordingChatModel())
+    service.handle("s1", "Hola")
+
+    steps = final_steps(service.handle_stream("s1", "¿Y el plazo?"))
+
+    assert [step.kind for step in steps] == [StepKind.REWRITE, StepKind.SEARCH, StepKind.MODEL]
+
+
+def test_search_step_tells_how_many_fragments():
+    steps = final_steps(make_service(RecordingChatModel(), chunks=[DEADLINES, CHANNELS]).handle_stream("s1", "¿Plazo?"))
+
+    assert next(step for step in steps if step.kind is StepKind.SEARCH).detail == "2 fragmentos"
+
+
+def test_a_failed_search_ends_its_step_with_error_before_the_error():
+    service = make_service(RecordingChatModel())
+    service.knowledge_base = FailingKnowledgeBase()
+    events = []
+
+    with pytest.raises(AgentError):
+        for event in service.handle_stream("s1", "¿Plazo?"):
+            events.append(event)
+
+    assert (events[-1].kind, events[-1].status) == (StepKind.SEARCH, StepStatus.ERROR)
+    assert service.store.get("s1") == [] and service.store.conversation("s1") is None
+
+
+def test_the_turn_keeps_its_steps():
+    service = make_service(RecordingChatModel())
+    turn = service.handle("s1", "Hola")
+
+    assert turn.steps and service.conversation("s1").turns[0].steps == turn.steps

@@ -7,24 +7,28 @@ from fakes import (
     FakeChatModel,
     FakeEmbedder,
     FakeKnowledgeBase,
+    FailingKnowledgeBase,
     FakeTools,
     InterruptedChatModel,
     ToolCallingChatModel,
 )
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from agent.domain.errors import ErrorKind
 from agent.domain.knowledge import Chunk
 from agent.domain.models import ToolCall
-from agent.infrastructure.bootstrap import create_app
+from agent.infrastructure.api.routes import build_router
+from agent.infrastructure.bootstrap import build_chat_service, create_app
 from agent.infrastructure.config.settings import FoundrySettings, Settings
 
 
-def make_client(chat_model, chunks: list[Chunk] | None = None, tools: FakeTools | None = None) -> TestClient:
+def make_client(chat_model, chunks: list[Chunk] | None = None, tools: FakeTools | None = None,
+                knowledge_base: FakeKnowledgeBase | None = None) -> TestClient:
     # el dominio de FakeTools: la skill de fees deja pasar sus tools
     settings = Settings(_env_file=None, domain="fees", foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
     app = create_app(chat_model=chat_model, settings=settings, embedder=FakeEmbedder(),
-                     knowledge_base=FakeKnowledgeBase(chunks), tools=tools or FakeTools([]))
+                     knowledge_base=knowledge_base or FakeKnowledgeBase(chunks), tools=tools or FakeTools([]))
     return TestClient(app)
 
 
@@ -93,13 +97,13 @@ def test_agent_errors_map_to_http(kind, status):
     assert response.json() == {"error": kind.value, "detail": "falla simulada"}
 
 
-def read_events(response) -> list[tuple[str, dict]]:
-    """Separa la respuesta de /chat/stream en (nombre del evento, datos)."""
+def read_events(response, steps: bool = False) -> list[tuple[str, dict]]:
+    """Separa la respuesta de /chat/stream en (nombre del evento, datos). Sin los pasos en vivo, salvo steps=True."""
     events = []
     for block in response.text.strip().split("\n\n"):
         name_line, data_line = block.split("\n")
         events.append((name_line.removeprefix("event: "), json.loads(data_line.removeprefix("data: "))))
-    return events
+    return [event for event in events if steps or event[0] != "step"]
 
 
 def test_chat_stream_sends_the_answer_in_pieces():
@@ -174,3 +178,76 @@ def test_deciding_an_action_that_is_not_pending_is_404():
 
     assert response.status_code == 404
     assert response.json()["error"] == "not_found"
+
+def test_conversations_lists_the_sessions_newest_first():
+    client = make_client(FakeChatModel())
+    first = client.post("/chat", json={"message": "Hola"}).json()
+    second = client.post("/chat", json={"message": "¿Cuál es el plazo para presentar un reclamo?"}).json()
+
+    response = client.get("/conversations")
+
+    assert response.status_code == 200
+    assert [item["session_id"] for item in response.json()] == [second["session_id"], first["session_id"]]
+    assert response.json()[0]["title"] == "¿Cuál es el plazo para presentar un reclamo?"
+
+
+def test_conversations_limit_is_bounded():
+    assert make_client(FakeChatModel()).get("/conversations", params={"limit": 0}).status_code == 422
+
+
+def test_a_conversation_comes_back_with_its_turns():
+    client = make_client(FakeChatModel())
+    reply = client.post("/chat", json={"message": "Hola"}).json()
+
+    response = client.get(f"/conversations/{reply['session_id']}")
+
+    assert response.status_code == 200
+    [turn] = response.json()["turns"]
+    assert (turn["question"], turn["intent"], turn["answer"]) == ("Hola", reply["intent"], reply["answer"])
+
+
+def test_an_unknown_conversation_is_404():
+    response = make_client(FakeChatModel()).get(f"/conversations/{uuid4()}")
+
+    assert response.status_code == 404
+    assert response.json()["error"] == "not_found"
+
+
+def test_chat_stream_sends_the_steps_before_the_end():
+    response = make_client(FakeChatModel()).post("/chat/stream", json={"message": "¿Plazo?"})
+
+    events = read_events(response, steps=True)
+    steps = [data for name, data in events if name == "step"]
+    assert {"kind": "search", "status": "running", "detail": "", "duration_ms": None, "id": steps[0]["id"]} in steps
+    name, end = events[-1]
+    assert name == "end" and [step["kind"] for step in end["steps"]] == ["search", "model"]
+    assert "trace_id" in end
+
+
+def test_chat_returns_its_steps():
+    body = make_client(FakeChatModel()).post("/chat", json={"message": "Hola"}).json()
+
+    assert [step["status"] for step in body["steps"]] == ["ok", "ok"]
+
+
+def test_a_search_failure_in_the_stream_is_an_error_event():
+    response = make_client(FakeChatModel(), knowledge_base=FailingKnowledgeBase()).post(
+        "/chat/stream", json={"message": "¿Plazo?"})
+
+    assert response.status_code == 200
+    *_, (step_name, step), (error_name, error) = read_events(response, steps=True)
+    assert (step_name, step["kind"], step["status"]) == ("step", "search", "error")
+    assert (error_name, error["error"]) == ("error", "upstream")
+
+
+def test_conversations_lists_only_sessions_supi_can_open():
+    # uv run eval escribe en el mismo contenedor con ids eval-<caso>: /chat y /conversations/{id} piden un UUID
+    settings = Settings(_env_file=None, foundry=FoundrySettings(_env_file=None, auth_provider="api_key"))
+    service = build_chat_service(settings, FakeChatModel(), FakeEmbedder(), FakeKnowledgeBase(None), FakeTools([]))
+    service.handle("eval-support-c01", "Hola")
+    app = FastAPI()
+    app.include_router(build_router(service))
+    client = TestClient(app)
+    opened = client.post("/chat", json={"message": "¿Plazo?"}).json()["session_id"]
+
+    assert [item["session_id"] for item in client.get("/conversations").json()] == [opened]

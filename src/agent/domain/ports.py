@@ -7,6 +7,8 @@ from agent.domain.evaluation import Verdict
 from agent.domain.guardrail import GuardVerdict
 from agent.domain.knowledge import Chunk, Citation, SearchHit
 from agent.domain.models import (
+    Conversation,
+    ConversationSummary,
     Message,
     ModelEvent,
     ModelResult,
@@ -16,6 +18,7 @@ from agent.domain.models import (
     ToolDefinition,
     ToolRequest,
     ToolResult,
+    TurnRecord,
 )
 
 
@@ -66,13 +69,29 @@ class QueryRewriter(Protocol):
 
 
 class ConversationStore(Protocol):
-    """Historial por sesión y la acción sensible que espera al asesor (S8). T1: memoria; T4: Cosmos DB."""
+    """Historial por sesión, la acción sensible que espera al asesor (S8) y la conversación que ve Supi. T1: memoria;
+    T4: Cosmos DB."""
 
     def get(self, session_id: str) -> list[Message]: ...
     def append(self, session_id: str, message: Message) -> None: ...
     def pending(self, session_id: str) -> ToolCall | None: ...
     def set_pending(self, session_id: str, call: ToolCall | None) -> None:
         """Guarda la acción que espera al asesor; None la quita. Hay a lo más una por sesión."""
+        ...
+
+    def record(self, session_id: str, messages: list[Message], turn: TurnRecord, pending: ToolCall | None) -> None:
+        """Una sola escritura al final del turno: messages a la memoria del modelo y turn a la conversación.
+
+        pending es la acción sensible que pidió el turno; None deja la que ya esperaba al asesor, si hay una.
+        """
+        ...
+
+    def conversations(self, limit: int) -> list[ConversationSummary]:
+        """Las sesiones más recientes primero."""
+        ...
+
+    def conversation(self, session_id: str) -> Conversation | None:
+        """La conversación como la vio el cliente; None si la sesión no existe."""
         ...
 
 

@@ -1,4 +1,5 @@
-"""Contrato HTTP del agente. Solo crece con campos opcionales: T2 citations, T3 tools y pending_action, T4 trace_id."""
+"""Contrato HTTP del agente. Solo crece con campos opcionales: T2 citations, T3 tools y pending_action, T4 trace_id y
+steps."""
 
 from typing import Annotated
 from uuid import UUID
@@ -8,7 +9,7 @@ from pydantic import BaseModel, StringConstraints
 from agent.domain.errors import ErrorKind
 from agent.domain.guardrail import GuardLayer
 from agent.domain.knowledge import Citation
-from agent.domain.models import Decision, Intent, ToolCall, ToolResult, Usage
+from agent.domain.models import Decision, Intent, Step, ToolCall, ToolResult, Usage
 
 UserMessage = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 
@@ -27,6 +28,8 @@ class ChatResponse(BaseModel):
     tools: list[ToolResult] = []  # las tools que usó el agente en el turno, con su resultado
     pending_action: ToolCall | None = None  # S8: la acción sensible que espera la decisión del asesor
     blocked: GuardLayer | None = None  # S12: el guardrail que bloqueó el turno (input u output)
+    trace_id: str | None = None  # el operation_Id del turno en App Insights
+    steps: list[Step] = []  # lo que hizo el agente en el turno, paso a paso, sin contenido
 
 
 class ActionDecision(BaseModel):
