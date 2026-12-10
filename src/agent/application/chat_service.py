@@ -141,8 +141,9 @@ class ChatService:
         """
         span = tracer.start_span("chat.turn", attributes={"session.id": session_id})
         try:
+            log.info("mensaje recibido en chat (sesión %s): %s", session_id, message)
             with trace.use_span(span, record_exception=False, set_status_on_exception=False):
-                if self.guardrail and self._guard(span, self.guardrail.check_input, message).blocked:
+                if self.guardrail and self._guard(span, self.guardrail.check_input, message, session_id=session_id).blocked:
                     # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
                     log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
                     return _traced(span, _streamed(_refusal(GuardLayer.INPUT)))
@@ -203,8 +204,9 @@ class ChatService:
         if recent:  # la primera pregunta ya se entiende sola: no se gasta una llamada en reescribirla
             rewritten = self.rewriter.rewrite([{"role": "system", "content": REWRITE_PROMPT}, *recent, user])
             query, rewrite_usage = rewritten.query, rewritten.usage
+        log.info("búsqueda en corpus iniciada: sesión=%s", session_id)
         hits = self.knowledge_base.search(query, self.embedder.embed([query])[0], self.top_k)
-
+        log.info("búsqueda en corpus completada: sesión=%s fragmentos=%d", session_id, len(hits))
         context: Message = {"role": "system", "content": _context_message(hits)}
         messages = [*self._system(), *recent, context, user]
         return PreparedTurn(user=user, messages=messages, hits=hits, rewrite_usage=rewrite_usage)
@@ -229,7 +231,7 @@ class ChatService:
         for event in self.runtime.run(prepared.messages, tools, run_tool, max_rounds):
             match event:
                 case ModelResult():
-                    turn = self._finish(session_id, prepared, *self._checked(prepared, event, span), used)
+                    turn = self._finish(session_id, prepared, *self._checked(session_id, prepared=prepared, result=event, span=span), used)
                     if checked:
                         if turn.blocked is None:
                             yield from held
@@ -251,16 +253,16 @@ class ChatService:
                     yield event
         raise AgentError(ErrorKind.INVALID_OUTPUT, "el runtime terminó sin una respuesta del modelo")
 
-    def _checked(self, prepared: PreparedTurn, result: ModelResult, span: Span) -> tuple[ModelResult, GuardLayer | None]:
+    def _checked(self, session_id: str, prepared: PreparedTurn, result: ModelResult, span: Span) -> tuple[ModelResult, GuardLayer | None]:
         """S12: la respuesta del modelo, o la negativa si el guardrail de salida la bloquea."""
         if self.guardrail is None:
             return result, None
         message = prepared.user["content"] if prepared.user else ""
-        if not self._guard(span, self.guardrail.check_output, message, result.reply.answer).blocked:
+        if not self._guard(span, self.guardrail.check_output, message, result.reply.answer, session_id=session_id).blocked:
             return result, None
         return ModelResult(reply=REFUSAL_REPLY, usage=result.usage), GuardLayer.OUTPUT
 
-    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str) -> GuardVerdict:
+    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str, session_id: str) -> GuardVerdict:
         """Un span por guardrail, hijo del turno. Sin el texto revisado: solo las probabilidades y lo que se activó."""
         verdict_span = tracer.start_span("guardrail", context=trace.set_span_in_context(parent))
         with trace.use_span(verdict_span, end_on_exit=True):
@@ -271,6 +273,13 @@ class ChatService:
                 "agent.guardrail.flagged": ",".join(verdict.flagged),
                 **{f"agent.guardrail.score.{name}": score for name, score in verdict.scores.items()},
             })
+        log.info(
+                "guardrail evaluado: sesión=%s capa=%s resultado=%s categorías=%s",
+                session_id,
+                verdict.layer.value,
+                "bloqueado" if verdict.blocked else "permitido",
+                ",".join(verdict.flagged) or "ninguna",
+            )
         return verdict
 
     def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:

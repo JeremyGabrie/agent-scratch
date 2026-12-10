@@ -1,4 +1,5 @@
 import pytest
+import logging
 from fakes import (
     FailingChatModel,
     FakeEmbedder,
@@ -63,6 +64,10 @@ def test_returns_typed_turn():
     assert turn.reply.intent is Intent.SENSITIVE_ACTION
     assert turn.usage.llm_calls == 1
 
+def test_incoming_chat_message_is_logged(caplog):
+    message = "¿Cuál es el horario de atención?"
+    caplog.set_level(logging.INFO, logger="agent.application.chat_service")
+    make_service(RecordingChatModel()).handle("s1", message)
 
 def test_history_is_sent_on_next_turn():
     model = RecordingChatModel()
@@ -75,6 +80,13 @@ def test_history_is_sent_on_next_turn():
     assert model.calls[1][0]["content"] == "SYS"
     assert model.calls[1][1]["content"] == "Hola"
 
+def test_corpus_search_is_logged_with_the_number_of_results(caplog):
+    caplog.set_level(logging.INFO, logger="agent.application.chat_service")
+
+    make_service(RecordingChatModel(), chunks=[DEADLINES]).handle("s1", "¿Cuál es el plazo?")
+
+    assert "búsqueda en corpus iniciada: sesión=s1" in caplog.text
+    assert "búsqueda en corpus completada: sesión=s1 fragmentos=1" in caplog.text
 
 def test_sessions_are_isolated():
     model = RecordingChatModel()
