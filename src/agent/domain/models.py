@@ -1,3 +1,4 @@
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any, Self
 
@@ -130,6 +131,34 @@ class ToolRequest(BaseModel):
     usage: Usage
 
 
+class StepKind(StrEnum):
+    """Las etapas de un turno que se muestran mientras el agente trabaja."""
+
+    GUARDRAIL_INPUT = "guardrail_input"
+    REWRITE = "rewrite"
+    SEARCH = "search"
+    MODEL = "model"
+    TOOL = "tool"
+    GUARDRAIL_OUTPUT = "guardrail_output"
+
+
+class StepStatus(StrEnum):
+    RUNNING = "running"
+    OK = "ok"
+    ERROR = "error"
+    BLOCKED = "blocked"
+
+
+class Step(BaseModel):
+    """Un paso del turno, sin contenido: sirve para mostrarlo en vivo y para guardarlo con el turno."""
+
+    id: int  # orden dentro del turno; el mismo id llega dos veces: running y el estado final
+    kind: StepKind
+    status: StepStatus
+    detail: str = ""  # solo metadatos: cuántos fragmentos, el nombre de la tool. Nunca texto del cliente ni datos
+    duration_ms: int | None = None  # None mientras está running
+
+
 class AgentTurn(BaseModel):
     """Resultado de un turno, con las fuentes que citó, las tools que usó y la acción que espera al asesor."""
 
@@ -140,6 +169,51 @@ class AgentTurn(BaseModel):
     pending_action: ToolCall | None = None  # S8: la acción sensible que pidió el modelo y espera al asesor
     hits: list[SearchHit] = []  # lo que se recuperó: lo usan la evaluación y el juez; no sale en la API
     blocked: GuardLayer | None = None  # S12: el guardrail que reemplazó la respuesta por REFUSAL, si alguno lo hizo
+    trace_id: str | None = None  # el trace de OpenTelemetry del turno: su operation_Id en App Insights
+    steps: list[Step] = []  # el estado final de cada paso, en el orden en que empezaron
+
+
+TITLE_CHARS = 80
+
+
+class TurnRecord(BaseModel):
+    """Lo que vio el cliente en un turno. Sirve para mostrar la conversación; nunca se le envía al modelo."""
+
+    at: datetime  # UTC
+    question: str | None  # None en el turno que abre la decisión del asesor
+    answer: str
+    decision: Decision | None = None
+    intent: Intent | None = None  # None solo en las sesiones antiguas, reconstruidas desde messages
+    citations: list[Citation] = []
+    tools: list[ToolResult] = []
+    usage: Usage | None = None
+    pending_action: ToolCall | None = None
+    blocked: GuardLayer | None = None
+    trace_id: str | None = None
+    steps: list[Step] = []
+
+
+def conversation_title(turns: list[TurnRecord]) -> str:
+    """La primera pregunta del cliente, recortada."""
+    question = next((turn.question for turn in turns if turn.question), None)
+    return question[:TITLE_CHARS] if question else "Conversación"
+
+
+class ConversationSummary(BaseModel):
+    session_id: str
+    title: str
+    updated_at: datetime
+    turns: int
+    waiting: bool  # hay una acción sensible esperando al asesor
+
+
+class Conversation(BaseModel):
+    session_id: str
+    title: str
+    created_at: datetime | None
+    updated_at: datetime
+    turns: list[TurnRecord]
+    pending_action: ToolCall | None
 
 
 class IntentDetected(BaseModel):
@@ -168,4 +242,4 @@ class Skill(BaseModel):
 # lo que entrega AgentRuntime.run: los eventos del modelo y de cada tool; el último es ModelResult, con el consumo total
 type RuntimeEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | ModelResult
 # lo que entrega ChatService.handle_stream: cada tool pedida y su resultado, después la respuesta; el último es AgentTurn
-type TurnEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | AgentTurn
+type TurnEvent = IntentDetected | AnswerDelta | ToolCall | ToolResult | Step | AgentTurn

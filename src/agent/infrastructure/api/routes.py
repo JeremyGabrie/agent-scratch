@@ -3,12 +3,24 @@ import logging
 from collections.abc import Iterator
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from agent.application.chat_service import ChatService
 from agent.domain.errors import AgentError, ErrorKind
-from agent.domain.models import AgentTurn, AnswerDelta, IntentDetected, ToolCall, ToolResult, TurnEvent
+from agent.domain.models import (
+    AgentTurn,
+    AnswerDelta,
+    Conversation,
+    ConversationSummary,
+    IntentDetected,
+    Step,
+    ToolCall,
+    ToolResult,
+    TurnEvent,
+)
 from agent.infrastructure.api.schemas import ActionDecision, ChatRequest, ChatResponse, ErrorResponse
 
 log = logging.getLogger(__name__)
@@ -43,10 +55,11 @@ def build_router(chat_service: ChatService) -> APIRouter:
 
     @router.post("/chat/stream", responses=ERROR_RESPONSES, response_class=StreamingResponse)
     def chat_stream(chat_request: ChatRequest) -> StreamingResponse:
-        """La misma conversación que /chat, en Server-Sent Events: start, tool_call y tool_result por cada tool, intent,
-        delta…, y al final end o error."""
+        """La misma conversación que /chat, en Server-Sent Events: start, step por cada paso del agente (en vivo),
+        tool_call y tool_result por cada tool, intent, delta…, y al final end o error."""
         session_id = chat_request.session_id or uuid4()
-        # reescribir y buscar ocurren en esta línea: si fallan, la API responde con su código HTTP como en /chat
+        # todo el turno corre dentro del streaming, para que los pasos salgan en vivo: si reescribir o buscar fallan,
+        # el 200 ya salió y la falla llega como evento error (/chat sí responde con su código HTTP)
         events = chat_service.handle_stream(str(session_id), chat_request.message)
         return StreamingResponse(_server_sent_events(session_id, events), media_type="text/event-stream")
 
@@ -56,7 +69,28 @@ def build_router(chat_service: ChatService) -> APIRouter:
         turn = chat_service.resolve(str(action.session_id), action.action_id, action.decision)
         return _chat_response(action.session_id, turn)
 
+    @router.get("/conversations", responses=ERROR_RESPONSES)
+    def conversations(limit: Annotated[int, Query(ge=1, le=200)] = 50) -> list[ConversationSummary]:
+        """Las conversaciones guardadas, las más recientes primero, para que Supi las liste."""
+        # solo las que Supi puede abrir y continuar: uv run eval guarda las suyas como eval-<caso>, y la API pide UUID
+        # shortcut: se filtra después del límite, así que la lista puede volver más corta; llevarlo a la consulta si las
+        # evaluaciones siguen compartiendo el contenedor
+        return [item for item in chat_service.conversations(limit) if _is_uuid(item.session_id)]
+
+    @router.get("/conversations/{session_id}", responses=ERROR_RESPONSES)
+    def conversation(session_id: UUID) -> Conversation:
+        """Una conversación como la vio el cliente, turno a turno. 404 si la sesión no existe."""
+        return chat_service.conversation(str(session_id))
+
     return router
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _chat_response(session_id: UUID, turn: AgentTurn) -> ChatResponse:
@@ -69,6 +103,8 @@ def _chat_response(session_id: UUID, turn: AgentTurn) -> ChatResponse:
         tools=turn.tools,
         pending_action=turn.pending_action,
         blocked=turn.blocked,
+        trace_id=turn.trace_id,
+        steps=turn.steps,
     )
 
 
@@ -77,6 +113,8 @@ def _server_sent_events(session_id: UUID, events: Iterator[TurnEvent]) -> Iterat
     try:
         for event in events:
             match event:
+                case Step():
+                    yield _event("step", event.model_dump(mode="json"))
                 case ToolCall():
                     yield _event("tool_call", event.model_dump(mode="json"))
                 case ToolResult(call=call):
