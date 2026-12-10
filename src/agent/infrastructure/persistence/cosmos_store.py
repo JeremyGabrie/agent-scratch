@@ -1,3 +1,5 @@
+import logging
+from time import perf_counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -23,7 +25,7 @@ LIST_QUERY = (
     "FROM c ORDER BY c._ts DESC"
 )
 
-
+log = logging.getLogger(__name__)
 class CosmosConversationStore:
     """Implements ConversationStore on the team's Cosmos DB container.
 
@@ -107,23 +109,39 @@ class CosmosConversationStore:
         )
 
     def _read(self, session_id: str) -> dict[str, Any]:
-        with _cosmos_errors():
-            try:
-                return self.container.read_item(
-                    item=session_id,
-                    partition_key=session_id,
-                )
-            except CosmosResourceNotFoundError:
-                return {
-                    "id": session_id,
-                    "userId": session_id,
-                    "messages": [],
-                    "pending": None,
-                }
-
+        started = perf_counter()
+        try:
+            document = self.container.read_item(item=session_id, partition_key=session_id)
+        except CosmosResourceNotFoundError:
+            log.info(
+                "Cosmos DB lectura: sesión=%s encontrado=no duración_ms=%.1f",
+                session_id,
+                (perf_counter() - started) * 1000,
+            )
+            return {"id": session_id, "userId": session_id, "messages": [], "pending": None}
+        except CosmosHttpResponseError as error:
+            log.warning("Cosmos DB lectura fallida: sesión=%s HTTP=%s", session_id, error.status_code)
+            raise AgentError(ErrorKind.UPSTREAM, f"error de Cosmos DB: HTTP {error.status_code}") from error
+        log.info(
+            "Cosmos DB lectura: sesión=%s encontrado=sí duración_ms=%.1f",
+            session_id,
+            (perf_counter() - started) * 1000,
+        )
+        return document
+    
     def _write(self, document: dict[str, Any]) -> None:
-        with _cosmos_errors():
+        session_id = document["id"]
+        started = perf_counter()
+        try:
             self.container.upsert_item(body=document)
+        except CosmosHttpResponseError as error:
+            log.warning("Cosmos DB escritura fallida: sesión=%s HTTP=%s", session_id, error.status_code)
+            raise AgentError(ErrorKind.UPSTREAM, f"error de Cosmos DB: HTTP {error.status_code}") from error
+        log.info(
+            "Cosmos DB escritura: sesión=%s duración_ms=%.1f",
+            session_id,
+            (perf_counter() - started) * 1000,
+        )
 
 
 def _updated_at(document: dict[str, Any]) -> datetime:

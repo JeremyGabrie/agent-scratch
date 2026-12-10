@@ -155,10 +155,12 @@ class ChatService:
         return _traced(span, self._turn(session_id, message, span))
 
     def _turn(self, session_id: str, message: str, span: Span) -> Iterator[TurnEvent]:
+        log.info("mensaje recibido en chat (sesión %s): %s", session_id, message)
         steps = _Steps()
         if self.guardrail:
-            verdict = yield from _step(steps, StepKind.GUARDRAIL_INPUT, span,
-                                       lambda: self._guard(span, self.guardrail.check_input, message), _verdict_status)
+            verdict = yield from _step(
+                steps, StepKind.GUARDRAIL_INPUT, span,
+                lambda: self._guard(span, self.guardrail.check_input, message, session_id=session_id), _verdict_status)
             if verdict.blocked:
                 # S12: no se busca, no se llama al modelo ni a las tools, y el ataque no queda en el historial
                 log.warning("trayectoria %s: bloqueado por el guardrail de entrada", session_id)
@@ -233,11 +235,12 @@ class ChatService:
             rewritten = yield from _step(steps, StepKind.REWRITE, span, lambda: self.rewriter.rewrite(
                 [{"role": "system", "content": REWRITE_PROMPT}, *recent, user]))
             query, rewrite_usage = rewritten.query, rewritten.usage
+        log.info("búsqueda en corpus iniciada: sesión=%s", session_id)
         hits = yield from _step(
             steps, StepKind.SEARCH, span,
             lambda: self.knowledge_base.search(query, self.embedder.embed([query])[0], self.top_k),
             lambda found: (StepStatus.OK, f"{len(found)} fragmento" + ("" if len(found) == 1 else "s")))
-
+        log.info("búsqueda en corpus completada: sesión=%s fragmentos=%d", session_id, len(hits))
         context: Message = {"role": "system", "content": _context_message(hits)}
         messages = [*self._system(), *recent, context, user]
         return PreparedTurn(user=user, messages=messages, hits=hits, rewrite_usage=rewrite_usage)
@@ -276,7 +279,7 @@ class ChatService:
             match event:
                 case ModelResult():
                     yield steps.finish(model, StepStatus.OK)
-                    checked_result, blocked = yield from self._checked(prepared, event, span, steps)
+                    checked_result, blocked = yield from self._checked(session_id, prepared, event, span, steps)
                     turn = self._finish(session_id, prepared, checked_result, blocked, used, steps, span)
                     if checked:
                         if turn.blocked is None:
@@ -310,19 +313,19 @@ class ChatService:
         raise AgentError(ErrorKind.INVALID_OUTPUT, "el runtime terminó sin una respuesta del modelo")
 
     def _checked(
-        self, prepared: PreparedTurn, result: ModelResult, span: Span, steps: "_Steps"
+        self, session_id: str, prepared: PreparedTurn, result: ModelResult, span: Span, steps: "_Steps"
     ) -> Generator[Step, None, tuple[ModelResult, GuardLayer | None]]:
         """S12: la respuesta del modelo, o la negativa si el guardrail de salida la bloquea."""
         if self.guardrail is None:
             return result, None
         message = prepared.user["content"] if prepared.user else ""
         verdict = yield from _step(steps, StepKind.GUARDRAIL_OUTPUT, span, lambda: self._guard(
-            span, self.guardrail.check_output, message, result.reply.answer), _verdict_status)
+            span, self.guardrail.check_output, message, result.reply.answer, session_id=session_id), _verdict_status)
         if not verdict.blocked:
             return result, None
         return ModelResult(reply=REFUSAL_REPLY, usage=result.usage), GuardLayer.OUTPUT
 
-    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str) -> GuardVerdict:
+    def _guard(self, parent: Span, check: Callable[..., GuardVerdict], *texts: str, session_id: str) -> GuardVerdict:
         """Un span por guardrail, hijo del turno. Sin el texto revisado: solo las probabilidades y lo que se activó."""
         verdict_span = tracer.start_span("guardrail", context=trace.set_span_in_context(parent))
         with trace.use_span(verdict_span, end_on_exit=True):
@@ -333,6 +336,13 @@ class ChatService:
                 "agent.guardrail.flagged": ",".join(verdict.flagged),
                 **{f"agent.guardrail.score.{name}": score for name, score in verdict.scores.items()},
             })
+        log.info(
+                "guardrail evaluado: sesión=%s capa=%s resultado=%s categorías=%s",
+                session_id,
+                verdict.layer.value,
+                "bloqueado" if verdict.blocked else "permitido",
+                ",".join(verdict.flagged) or "ninguna",
+            )
         return verdict
 
     def _run(self, call: ToolCall, tools: list[ToolDefinition], waiting: ToolCall | None) -> ToolResult:

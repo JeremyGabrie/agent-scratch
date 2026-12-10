@@ -1,4 +1,5 @@
 import copy
+import logging
 
 import pytest
 from azure.cosmos.exceptions import CosmosHttpResponseError
@@ -65,6 +66,19 @@ def test_clearing_the_pending_action_keeps_the_history():
     assert s.pending("s1") is None
     assert s.get("s1") == [{"role": "user", "content": "bloquea"}]
 
+def test_cosmos_logs_operation_and_duration_without_conversation_content(caplog):
+    caplog.set_level(logging.INFO, logger="agent.infrastructure.persistence.cosmos_store")
+    conversation_text = "mensaje privado de prueba"
+
+    s = store()
+    s.append("s1", {"role": "user", "content": conversation_text})
+    s.get("s1")
+
+    assert "Cosmos DB lectura: sesión=s1 encontrado=no duración_ms=" in caplog.text
+    assert "Cosmos DB escritura: sesión=s1 duración_ms=" in caplog.text
+    assert "Cosmos DB lectura: sesión=s1 encontrado=sí duración_ms=" in caplog.text
+    assert all(record.levelno == logging.INFO for record in caplog.records)
+    assert conversation_text not in caplog.text
 
 def test_cosmos_failure_becomes_an_upstream_agent_error():
     with pytest.raises(AgentError) as error:
